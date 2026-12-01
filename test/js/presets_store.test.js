@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import FC from "../../src/js/fc";
 import { favoritePresets } from "../../src/components/tabs/presets/FavoritePresets";
@@ -97,6 +97,31 @@ describe("usePresetsStore", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         vi.stubGlobal("fetch", mockFetchImplementation());
     });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it.each([
+        ["https://bf.hs-fpv.com", "https://bf.hs-fpv.com/presets/firmware-presets/"],
+        ["https://betaflight.hs-fpv.com", "https://betaflight.hs-fpv.com/presets/firmware-presets/"],
+        ["http://localhost", "https://presets.betaflight.com/firmware-presets/"],
+    ])(
+        "loads official preset files from the expected host on %s and preserves favorite keys",
+        async (origin, baseUrl) => {
+            vi.stubGlobal("location", new URL(origin));
+            const store = usePresetsStore();
+
+            store.initialize();
+            await store.reloadRepositories();
+            const { preset, repository, key } = store.visiblePresetEntries[0];
+            await store.openPresetDetails(preset, repository);
+
+            expect(fetch.mock.calls.map(([url]) => url)).toEqual([`${baseUrl}index.json`, `${baseUrl}preset-a.txt`]);
+            expect(key).toBe("https://presets.betaflight.com/firmware-presets/preset-a.txt");
+            expect(store.selectedPresetCliStrings).toEqual(["set foo = on"]);
+        },
+    );
 
     it("loads repositories, preselects firmware filters, and opens preset details", async () => {
         const store = usePresetsStore();
