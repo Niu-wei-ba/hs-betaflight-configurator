@@ -1,5 +1,6 @@
 const portalUrl = String(import.meta.env.VITE_VERSION_PORTAL_URL || "").trim();
 
+/** @returns {string | null} */
 function getPortalUrl() {
     if (!portalUrl || typeof window === "undefined") {
         return null;
@@ -15,6 +16,7 @@ function getPortalUrl() {
     return target.origin === window.location.origin ? target.href : null;
 }
 
+/** @returns {void} */
 function mountVersionPicker() {
     const target = getPortalUrl();
     if (!target || document.getElementById("version-picker-link")) {
