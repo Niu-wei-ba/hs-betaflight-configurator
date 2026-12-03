@@ -1,12 +1,17 @@
 <template>
     <div class="logo" :title="tooltip">
-        <div class="logo_image" aria-hidden="true"></div>
+        <div class="brand_line">
+            <img class="brand_mark" :src="logoUrl" alt="" />
+            <div class="brand">{{ brandName }}</div>
+        </div>
+        <div class="logo_text">{{ tooltip }}</div>
     </div>
 </template>
 
 <script lang="ts">
 import { computed, defineComponent } from "vue";
 import { i18n } from "../../js/localization";
+import logoUrl from "../../images/hs-logo.png";
 
 export default defineComponent({
     props: {
@@ -39,45 +44,56 @@ export default defineComponent({
             return lines.join("\n");
         });
 
-        return { tooltip };
+        return { tooltip, logoUrl, brandName: "花生FPV | Betaflight镜像站" };
     },
 });
 </script>
 
 <style>
 .tab_container .logo {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    border-inline-start: 3px solid var(--primary-500);
+}
+
+.brand_line {
     display: flex;
-    flex-direction: column;
-    width: 100%;
-    padding: 0.25rem 0 0.5rem;
-    margin-bottom: 0.5rem;
+    align-items: center;
+    gap: 10px;
 }
 
-.tab_container .logo_image {
-    width: 100%;
-    height: 48px;
-    background-image: url(../../images/bf_logo_white.svg);
-    background-repeat: no-repeat;
-    background-position: left center;
-    background-size: contain;
+.brand_mark {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
 }
 
-.dark .tab_container .logo_image {
-    background-image: url(../../images/bf_logo_black.svg);
+.brand {
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.logo_text {
+    font-size: 10px;
+    white-space: pre-line;
 }
 
 @media (max-width: 1055px) {
     .tab_container .logo {
-        align-items: center;
+        justify-items: center;
+        padding-inline: 0;
+        border-inline-start: 0;
     }
-    .tab_container .logo_image {
-        width: 48px;
-        background-image: url(../../images/bf_logo_short_white.svg);
-        background-position: center;
-        background-size: contain;
-    }
-    .dark .tab_container .logo_image {
-        background-image: url(../../images/bf_logo_short_black.svg);
+
+    .brand,
+    .logo_text {
+        display: none;
     }
 }
 

@@ -19,7 +19,7 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
-import type { Component } from "vue";
+import { defineAsyncComponent, type Component } from "vue";
 import HelpTab from "../components/tabs/HelpTab.vue";
 import LandingTab from "../components/tabs/LandingTab.vue";
 import PortsTab from "../components/tabs/PortsTab.vue";
@@ -53,6 +53,8 @@ import BlackboxViewerTab from "../components/tabs/BlackboxViewerTab.vue";
 export const VueTabComponents = {
     help: HelpTab,
     landing: LandingTab,
+    download_center: defineAsyncComponent(() => import("../components/tabs/DownloadCenterTab.vue")),
+    video_tutorials: defineAsyncComponent(() => import("../components/tabs/VideoTutorialsTab.vue")),
     ports: PortsTab,
     servos: ServosTab,
     configuration: ConfigurationTab,

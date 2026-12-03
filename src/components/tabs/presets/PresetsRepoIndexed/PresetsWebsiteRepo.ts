@@ -30,7 +30,11 @@ export default class PresetsWebsiteRepo extends PresetsRepoIndexed {
             correctUrl += "/";
         }
 
-        const urlRaw = correctUrl;
+        const devOfficialMirror =
+            import.meta.env.VITE_FIRMWARE_API_PREFIX &&
+            official &&
+            correctUrl === "https://presets.betaflight.com/firmware-presets/";
+        const urlRaw = devOfficialMirror ? "/presets/firmware-presets/" : correctUrl;
         const urlViewOnline = correctUrl;
 
         super(urlRaw, urlViewOnline, official, name);

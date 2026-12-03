@@ -4,7 +4,10 @@
             <div id="background" v-if="isMobileSidebarOpen" aria-hidden="true" @click="isRevealed = false"></div>
             <div id="side_menu_swipe"></div>
             <div v-if="isLandingTab" class="mobile-topbar" :class="{ 'mobile-topbar--hidden': topbarHidden }">
-                <div class="mobile-topbar__logo" :title="logoTooltip" aria-hidden="true"></div>
+                <div class="mobile-topbar__logo" :title="logoTooltip">
+                    <img :src="hsLogoUrl" alt="" />
+                    <span>花生FPV | Betaflight镜像站</span>
+                </div>
             </div>
             <UserSession is-compact class="floating-account" />
             <div id="tab-content-container" :class="{ 'has-mobile-topbar': isLandingTab }">
@@ -32,6 +35,8 @@
                     </keep-alive>
                 </div>
             </div>
+            <VideoTutorialSearchPanel />
+            <VideoTutorialFloatingPlayer />
             <status-bar
                 :port-usage-down="PortUsage.port_usage_down"
                 :port-usage-up="PortUsage.port_usage_up"
@@ -56,7 +61,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, provide, reactive, ref, shallowRef, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, provide, reactive, ref, shallowRef, watch } from "vue";
+import hsLogoUrl from "./images/hs-logo.png";
 import { onKeyStroke, useMediaQuery } from "@vueuse/core";
 import ConnectButton from "./components/device-picker/ConnectButton.vue";
 import GlobalDialogs from "./components/dialogs/GlobalDialogs.vue";
@@ -75,6 +81,9 @@ import {
     vueTabState,
 } from "./js/vue_tab_mounter.js";
 import { VueTabComponents } from "./js/vue_tab_registry";
+
+const VideoTutorialSearchPanel = defineAsyncComponent(() => import("./components/VideoTutorialSearchPanel.vue"));
+const VideoTutorialFloatingPlayer = defineAsyncComponent(() => import("./components/VideoTutorialFloatingPlayer.vue"));
 
 // Tests or unusual entry points may run without init.js; init.js overwrites this synchronously after its model exists.
 if (!window.vm) {
@@ -318,17 +327,22 @@ watch(
     transform: translateY(-100%);
 }
 .mobile-topbar__logo {
-    flex: 1;
-    min-width: 0;
-    height: 2.5rem;
-    background-image: url(./images/bf_logo_white.svg);
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: auto 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding-inline: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
 }
-.dark .mobile-topbar__logo {
-    background-image: url(./images/bf_logo_black.svg);
+
+.mobile-topbar__logo img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
 }
+
 @media all and (max-width: 575px), all and (max-width: 950px) and (max-height: 500px) and (orientation: landscape) {
     .mobile-topbar {
         display: flex;

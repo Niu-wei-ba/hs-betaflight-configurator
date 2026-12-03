@@ -25,6 +25,8 @@ import { ref } from "vue";
 /** Tabs usable without a flight controller. */
 export const DEFAULT_ALLOWED_TABS_WHEN_DISCONNECTED: readonly string[] = [
     "landing",
+    "download_center",
+    "video_tutorials",
     "firmware_flasher",
     "preflight",
     "help",
@@ -38,6 +40,7 @@ export const DEFAULT_ALLOWED_TABS_WHEN_DISCONNECTED: readonly string[] = [
 /** Tabs every connected flight controller gets. */
 export const DEFAULT_ALLOWED_TABS: readonly string[] = [
     "setup",
+    "video_tutorials",
     "failsafe",
     "power",
     "adjustments",

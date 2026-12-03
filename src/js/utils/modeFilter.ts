@@ -32,6 +32,7 @@ export function filterModes<T extends FilterableMode>(
     modes: readonly T[],
     searchQuery: string,
     hideUnused: boolean,
+    searchNames: (mode: T) => string[] = (mode) => [mode.displayName],
 ): T[] {
     const query = searchQuery.trim().toLowerCase();
     // Keep all modes available when none are configured, matching the existing toggle behavior.
@@ -39,6 +40,7 @@ export function filterModes<T extends FilterableMode>(
 
     return modes.filter(
         (mode) =>
-            (!onlyUsed || mode.entries.length) && (query.length < 2 || mode.displayName.toLowerCase().includes(query)),
+            (!onlyUsed || mode.entries.length) &&
+            (query.length < 2 || searchNames(mode).some((name) => name.toLowerCase().includes(query))),
     );
 }

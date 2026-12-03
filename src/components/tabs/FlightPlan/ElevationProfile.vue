@@ -196,6 +196,7 @@
 </template>
 
 <script setup lang="ts">
+import { publicResourceUrl } from "@/js/publicResourceRouting";
 import { ref, computed, watch } from "vue";
 import UiBox from "@/components/elements/UiBox.vue";
 import { useFlightPlan, type Waypoint } from "@/composables/useFlightPlan";
@@ -712,11 +713,14 @@ const fetchElevationBatches = async (samplesToFetch: SampleToFetch[]) => {
         const batch = samplesToFetch.slice(i, i + batchSize);
         const locations = batch.map((s) => ({ latitude: s.latitude, longitude: s.longitude }));
 
-        const response = await fetch("https://api.open-elevation.com/api/v1/lookup", {
-            method: "POST",
-            headers: { Accept: "application/json", "Content-Type": "application/json" },
-            body: JSON.stringify({ locations }),
-        });
+        const response = await fetch(
+            publicResourceUrl("/maps/elevation", "https://api.open-elevation.com/api/v1/lookup"),
+            {
+                method: "POST",
+                headers: { Accept: "application/json", "Content-Type": "application/json" },
+                body: JSON.stringify({ locations }),
+            },
+        );
 
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);

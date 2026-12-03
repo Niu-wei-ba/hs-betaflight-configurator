@@ -20,6 +20,7 @@
  */
 
 import type * as Leaflet from "leaflet";
+import { googleMapTileUrl } from "../js/publicResourceRouting";
 import type { FlightLog, LogFrame } from "./flightlog";
 import { useSettingsStore } from "./stores/settings";
 
@@ -216,13 +217,24 @@ export class MapGrapher {
                 return;
             }
 
-            myMap = L.map("mapContainer", mapOptions);
+            const map = L.map("mapContainer", mapOptions);
+            myMap = map;
 
-            L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            const streetLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
                 maxZoom: 19,
                 minZoom: 1,
-                attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-            }).addTo(myMap);
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            }).addTo(map);
+            if (import.meta.env.VITE_FIRMWARE_API_PREFIX) {
+                streetLayer.once("tileerror", () => {
+                    streetLayer.remove();
+                    L.tileLayer(googleMapTileUrl("y"), {
+                        maxZoom: 19,
+                        minZoom: 1,
+                        attribution: "Imagery © Google",
+                    }).addTo(map);
+                });
+            }
         };
 
         // Tear down the Leaflet map so the viewer tab can be re-mounted without leaking

@@ -9497,5 +9497,11 @@
     },
     "speedCurvesCurveMaxHelp": {
         "message": "The hyperbolic curves max value limit, *0.01"
+    },
+    "tabVideoTutorials": {
+        "message": "Video Tutorials"
+    },
+    "tabDownloadCenter": {
+        "message": "Download Center"
     }
 }

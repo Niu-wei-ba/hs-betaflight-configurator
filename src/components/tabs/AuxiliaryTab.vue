@@ -36,14 +36,15 @@
                             class="flex flex-row md:flex-col bg-elevated min-h-full p-3 rounded-md md:rounded-e-none items-center relative gap-2"
                             :class="stateUi.solid"
                         >
-                            <HelpIcon class="absolute top-2.5 end-2.5" :text="$t(mode.helpKey)" />
+                            <HelpIcon v-if="mode.hasHelp" class="absolute top-2.5 end-2.5" :text="$t(mode.helpKey)" />
 
                             <!-- Negative margin for mobile where the minWidthStyle is computed a little too wide -->
                             <div
                                 class="text-xs font-bold md:w-full pe-4 md:text-center -me-10 md:me-0"
                                 :style="infoMinWidthStyle"
                             >
-                                {{ mode.displayName }}
+                                <div>{{ mode.displayName }}</div>
+                                <div v-if="translatedModeName(mode)">{{ translatedModeName(mode) }}</div>
                             </div>
                             <div class="text-xs font-bold" v-if="state === 'disabled'">
                                 {{ $t("auxiliaryDisabled") }}
@@ -155,6 +156,11 @@
                                     </div>
                                 </template>
                             </template>
+                            <p
+                                v-else-if="mode.hasHelp"
+                                class="text-toned p-3 md:p-4"
+                                v-html="modeDescription(mode)"
+                            ></p>
                         </div>
                     </div>
                 </div>
@@ -195,6 +201,8 @@ import {
     type ModeEntry,
     type RangeEntry,
 } from "../../js/utils/modeRanges";
+import DOMPurify from "dompurify";
+import { useTranslation } from "i18next-vue";
 import { getModeHelpKey } from "../../js/modeHelpKey";
 import UiBox from "../elements/UiBox.vue";
 import HelpIcon from "../elements/HelpIcon.vue";
@@ -211,6 +219,8 @@ interface TabMode extends Mode {
     name: string;
     displayName: string;
     helpKey: string;
+    hasHelp: boolean;
+    translatedNameKey: string;
     entries: TabModeEntry[];
 }
 
@@ -246,6 +256,7 @@ export default defineComponent({
         ChannelRangePips,
     },
     setup() {
+        const { t } = useTranslation();
         // Initialize Pinia stores
         const fcStore = useFlightControllerStore();
 
@@ -299,7 +310,15 @@ export default defineComponent({
                 disabled: opt.value === mode.id,
             }));
 
-        const visibleModes = computed(() => filterModes(modes, searchQuery.value, hideUnused.value));
+        const translatedModeName = (mode: TabMode) => t(mode.translatedNameKey, { defaultValue: "" });
+        const modeDescription = (mode: TabMode) => DOMPurify.sanitize(t(mode.helpKey));
+        const visibleModes = computed(() =>
+            filterModes(modes, searchQuery.value, hideUnused.value, (mode) => [
+                mode.displayName,
+                mode.name,
+                translatedModeName(mode),
+            ]),
+        );
 
         const infoMinWidthStyle = computed(() => {
             return infoMinWidth.value ? { minWidth: `${infoMinWidth.value}px` } : {};
@@ -394,6 +413,8 @@ export default defineComponent({
                     name: rawName,
                     displayName: adjustedName,
                     helpKey,
+                    hasHelp: i18n.existsMessage(helpKey),
+                    translatedNameKey: `auxiliaryModeName_${  rawName.replace(/\s+/g, "")}`,
                     entries: [],
                 });
             }
@@ -517,6 +538,8 @@ export default defineComponent({
             hideUnused,
             searchQuery,
             visibleModesWithState,
+            translatedModeName,
+            modeDescription,
             logicOptions,
             channelOptions,
             linkItemsForMode,

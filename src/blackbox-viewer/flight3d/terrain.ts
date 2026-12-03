@@ -19,6 +19,7 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
+import { publicResourceUrl } from "../../js/publicResourceRouting";
 import { lonLatToTile, padded, pickZoom, tileRange, type LatLonBox } from "./tileGround";
 
 /**
@@ -27,7 +28,10 @@ import { lonLatToTile, padded, pickZoom, tileRange, type LatLonBox } from "./til
  * Each source region has its own credit; see ATTRIBUTION_URL.
  */
 export const TERRAIN_SOURCE = {
-    url: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+    url: publicResourceUrl(
+        "/maps/terrain/{z}/{x}/{y}.png",
+        "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+    ),
     maxZoom: 15,
     attribution: "Terrain: Mapzen, USGS, Copernicus and others",
     attributionUrl: "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",

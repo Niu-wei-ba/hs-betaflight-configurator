@@ -19,6 +19,7 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
+import { publicResourceUrl } from "@/js/publicResourceRouting";
 import { reactive, computed, ref } from "vue";
 import geomagnetism from "geomagnetism";
 import { get as getConfig, set as setConfig } from "../js/ConfigStorage";
@@ -752,7 +753,12 @@ async function fetchSolarActivity() {
     solar.kpTimestamp = null;
     solar.stormLevel = null;
     try {
-        const response = await fetch("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json");
+        const response = await fetch(
+            publicResourceUrl(
+                "/weather/noaa/k-index",
+                "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",
+            ),
+        );
         if (!response.ok) {
             throw new Error(`Solar API error: ${response.status}`);
         }
@@ -772,7 +778,9 @@ async function fetchSolarActivity() {
         }
 
         try {
-            const scaleResponse = await fetch("https://services.swpc.noaa.gov/products/noaa-scales.json");
+            const scaleResponse = await fetch(
+                publicResourceUrl("/weather/noaa/scales", "https://services.swpc.noaa.gov/products/noaa-scales.json"),
+            );
             if (scaleResponse.ok && requestId === solarRequestId) {
                 const scaleData = await scaleResponse.json();
                 if (scaleData["-1"]) {

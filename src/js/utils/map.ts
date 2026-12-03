@@ -25,6 +25,7 @@ import { Tile, Vector as LayerVector } from "ol/layer";
 import { OSM, XYZ, Vector as SourceVector } from "ol/source";
 import { Icon, Style } from "ol/style";
 import { Point } from "ol/geom";
+import { googleMapTileUrl } from "../publicResourceRouting";
 import type Layer from "ol/layer/Layer";
 
 const DEFAULT_ZOOM = 17;
@@ -76,14 +77,14 @@ export function initMap(options: MapOptions = {}) {
         }),
         satellite: new Tile({
             source: new XYZ({
-                url: "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
+                url: googleMapTileUrl("s"),
                 tilePixelRatio: devicePixelRatio,
             }),
             visible: defaultLayer === "satellite",
         }),
         hybrid: new Tile({
             source: new XYZ({
-                url: "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
+                url: googleMapTileUrl("y"),
                 tilePixelRatio: devicePixelRatio,
             }),
             visible: defaultLayer === "hybrid",

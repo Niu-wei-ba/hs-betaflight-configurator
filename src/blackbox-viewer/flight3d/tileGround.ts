@@ -19,6 +19,8 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
+import { googleMapTileUrl } from "../../js/publicResourceRouting";
+
 import {
     BufferGeometry,
     Float32BufferAttribute,
@@ -56,7 +58,7 @@ export const TILE_SOURCES: Record<Exclude<GroundSourceId, "none">, TileSource> =
     },
     // Same imagery the GPS tab uses (src/js/utils/map.ts).
     satellite: {
-        url: "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
+        url: googleMapTileUrl("s"),
         maxZoom: 20,
         attribution: "Imagery © Google",
     },
