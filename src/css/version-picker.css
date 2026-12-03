@@ -113,17 +113,3 @@
 .hosted-version-picker [aria-disabled="true"] {
     opacity: 0.55;
 }
-
-.hosted-version-picker--floating {
-    position: fixed;
-    bottom: 12px;
-    right: 12px;
-    z-index: 10000;
-}
-
-.hosted-version-picker--floating > ul {
-    top: auto;
-    bottom: calc(100% + 6px);
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-}
