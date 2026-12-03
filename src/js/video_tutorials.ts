@@ -41,7 +41,7 @@ type TutorialCatalog = { categories: Category[]; videos: TutorialVideo[] };
 type CatalogListener = (catalog: TutorialCatalog, error: Error | null) => void;
 
 function buildApiUrl(path = "") {
-    return `/api/${  path.replace(/^\/+/, "")}`;
+    return `/api/${path.replace(/^\/+/, "")}`;
 }
 
 export const VIDEO_TUTORIALS_OPEN_EVENT = "video-tutorials:open";
@@ -100,6 +100,11 @@ function normalizeDocumentSummary(document: DocumentSummary | undefined, tutoria
     };
 }
 
+function normalizeBilibiliImage(url: string | undefined) {
+    // Earlier catalog entries still advertise HTTP for assets that support HTTPS.
+    return url?.replace(/^http:\/\/([\w.-]+\.hdslb\.com)\//i, "https://$1/");
+}
+
 function normalizeVideo(video: RawTutorialVideo = {}) {
     const videoCategories = Array.isArray(video.categories) ? video.categories : [];
     const tags = Array.isArray(video.tags)
@@ -111,6 +116,8 @@ function normalizeVideo(video: RawTutorialVideo = {}) {
         video.tutorialId || (video.bvid ? `${video.platform || "bilibili"}-${video.bvid}` : null) || video.id;
     return {
         ...video,
+        thumbnailUrl: normalizeBilibiliImage(video.thumbnailUrl),
+        authorAvatarUrl: normalizeBilibiliImage(video.authorAvatarUrl),
         id: video.id || tutorialId,
         tutorialId,
         categoryId: typeof videoCategories[0] === "string" ? videoCategories[0] : (videoCategories[0]?.id ?? null),

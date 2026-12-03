@@ -8922,6 +8922,12 @@
     "auxiliaryModeName_WPCAPTURE": {
         "message": "记录航点"
     },
+    "auxiliarySearch": {
+        "message": "搜索模式"
+    },
+    "auxiliaryNoModesFound": {
+        "message": "没有符合筛选条件的模式。"
+    },
     "auxiliaryHelpMode_WPCAPTURE": {
         "message": "在飞行中记录航点。短按开关将当前位置添加为航点，按住 1.5 秒删除最后一个航点。"
     }
