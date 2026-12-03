@@ -2,11 +2,13 @@
     <BaseTab tab-name="landing">
         <main class="content_wrapper landing-page" aria-labelledby="landing-title">
             <section class="landing-shell">
+                <div v-if="hasHostedVersionPicker" :ref="placeVersionPicker" class="landing-version-picker"></div>
                 <a
+                    v-else
                     class="version-switch-link"
-                    :href="versionPortalUrl || '/v/2026.6.1/'"
-                    :aria-label="versionPortalUrl ? '切换版本' : '切换至地面站 2026.6.1版本'"
-                    @click="!versionPortalUrl && rememberVersion('2026.6.1')"
+                    href="/v/2026.6.1/"
+                    aria-label="切换至地面站 2026.6.1版本"
+                    @click="rememberVersion('2026.6.1')"
                 >
                     <svg
                         aria-hidden="true"
@@ -20,7 +22,7 @@
                         <path d="M3 12a9 9 0 1 0 3-6.7"></path>
                         <path d="M3 4v5h5"></path>
                     </svg>
-                    <span>{{ versionPortalUrl ? "切换版本" : "切换 2026.6.1版本" }}</span>
+                    <span>切换 2026.6.1版本</span>
                 </a>
                 <div class="landing-intro">
                     <header class="landing-hero">
@@ -236,7 +238,7 @@ import { defineComponent, onMounted, ref } from "vue";
 import BaseTab from "./BaseTab.vue";
 import GUI from "../../js/gui";
 import { i18n } from "../../js/localization";
-import { getPortalUrl } from "../../js/versionPicker";
+import { hasHostedVersionPicker, placeVersionPicker } from "../../js/versionPicker";
 import { openVideoTutorials } from "../../js/video_tutorials";
 import qqQrUrl from "../../images/hs-qq-qr.png";
 import flightViewUrl from "../../images/osd-bg-1.jpg";
@@ -286,7 +288,6 @@ export default defineComponent({
     name: "LandingTab",
     components: { BaseTab },
     setup() {
-        const versionPortalUrl = getPortalUrl();
         const availableLanguages = ref(["DEFAULT", ...i18n.getLanguagesAvailables()]);
         const selectedLanguage = ref(i18n.selectedLanguage);
 
@@ -308,7 +309,8 @@ export default defineComponent({
         onMounted(() => GUI.content_ready());
 
         return {
-            versionPortalUrl,
+            hasHostedVersionPicker,
+            placeVersionPicker,
             availableLanguages,
             buckLogoUrl,
             changeLanguage,
@@ -349,10 +351,13 @@ export default defineComponent({
     margin: 0 auto;
     padding: 30px 38px 22px;
 }
+.landing-version-picker,
 .version-switch-link {
     position: absolute;
     top: 28px;
     left: 38px;
+}
+.version-switch-link {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -829,6 +834,7 @@ export default defineComponent({
     .landing-shell {
         padding: 28px;
     }
+    .landing-version-picker,
     .version-switch-link {
         position: static;
         width: fit-content;
@@ -874,6 +880,9 @@ export default defineComponent({
 @media (max-width: 520px) {
     .landing-shell {
         padding: 20px 12px 16px;
+    }
+    .landing-version-picker {
+        margin-bottom: 12px;
     }
     .version-switch-link {
         min-height: 40px;
