@@ -1,6 +1,17 @@
 <template>
     <BaseTab tab-name="landing">
         <div class="content_wrapper">
+            <div v-if="versionPortalUrl" class="px-4 pt-4">
+                <UButton
+                    :href="versionPortalUrl"
+                    class="version-switch-link"
+                    color="neutral"
+                    variant="outline"
+                    icon="i-lucide-history"
+                >
+                    切换版本
+                </UButton>
+            </div>
             <div class="content_top">
                 <div class="logowrapper">
                     <img src="/images/bf_logo_white.svg" alt="" />
@@ -103,6 +114,7 @@ import { defineComponent, ref } from "vue";
 import BaseTab from "./BaseTab.vue";
 import SponsorTile from "../sponsor/SponsorTile.vue";
 import { i18n } from "../../js/localization";
+import { getPortalUrl } from "../../js/versionPicker";
 
 export default defineComponent({
     name: "LandingTab",
@@ -111,6 +123,7 @@ export default defineComponent({
         SponsorTile,
     },
     setup() {
+        const versionPortalUrl = getPortalUrl();
         const availableLanguages = ref(["DEFAULT", ...i18n.getLanguagesAvailables()]);
         const selectedLanguage = ref(i18n.selectedLanguage);
 
@@ -122,6 +135,7 @@ export default defineComponent({
         }
 
         return {
+            versionPortalUrl,
             availableLanguages,
             selectedLanguage,
             changeLanguage,
