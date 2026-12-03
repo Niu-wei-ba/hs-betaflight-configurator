@@ -4,9 +4,9 @@
             <section class="landing-shell">
                 <a
                     class="version-switch-link"
-                    href="/v/2026.6.1/"
-                    aria-label="切换至地面站 2026.6.1版本"
-                    @click="rememberVersion('2026.6.1')"
+                    :href="versionPortalUrl || '/v/2026.6.1/'"
+                    :aria-label="versionPortalUrl ? '切换版本' : '切换至地面站 2026.6.1版本'"
+                    @click="!versionPortalUrl && rememberVersion('2026.6.1')"
                 >
                     <svg
                         aria-hidden="true"
@@ -20,7 +20,7 @@
                         <path d="M3 12a9 9 0 1 0 3-6.7"></path>
                         <path d="M3 4v5h5"></path>
                     </svg>
-                    <span>切换 2026.6.1版本</span>
+                    <span>{{ versionPortalUrl ? "切换版本" : "切换 2026.6.1版本" }}</span>
                 </a>
                 <div class="landing-intro">
                     <header class="landing-hero">
@@ -236,6 +236,7 @@ import { defineComponent, onMounted, ref } from "vue";
 import BaseTab from "./BaseTab.vue";
 import GUI from "../../js/gui";
 import { i18n } from "../../js/localization";
+import { getPortalUrl } from "../../js/versionPicker";
 import { openVideoTutorials } from "../../js/video_tutorials";
 import qqQrUrl from "../../images/hs-qq-qr.png";
 import flightViewUrl from "../../images/osd-bg-1.jpg";
@@ -285,6 +286,7 @@ export default defineComponent({
     name: "LandingTab",
     components: { BaseTab },
     setup() {
+        const versionPortalUrl = getPortalUrl();
         const availableLanguages = ref(["DEFAULT", ...i18n.getLanguagesAvailables()]);
         const selectedLanguage = ref(i18n.selectedLanguage);
 
@@ -306,6 +308,7 @@ export default defineComponent({
         onMounted(() => GUI.content_ready());
 
         return {
+            versionPortalUrl,
             availableLanguages,
             buckLogoUrl,
             changeLanguage,

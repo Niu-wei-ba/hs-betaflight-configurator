@@ -1,7 +1,7 @@
 const portalUrl = String(import.meta.env.VITE_VERSION_PORTAL_URL || "").trim();
 
 /** @returns {string | null} */
-function getPortalUrl() {
+export function getPortalUrl() {
     if (!portalUrl || typeof window === "undefined") {
         return null;
     }
