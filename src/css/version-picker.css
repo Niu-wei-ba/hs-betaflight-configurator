@@ -1,0 +1,92 @@
+.hosted-version-picker {
+    position: relative;
+    display: inline-block;
+    z-index: 3;
+    color: var(--text, CanvasText);
+    text-align: start;
+    font-size: 14px;
+    line-height: 1.25;
+}
+
+.hosted-version-picker > summary,
+.hosted-version-picker > ul {
+    border: 1px solid var(--surface-500, GrayText);
+    border-radius: 8px;
+    background: var(--surface-100, Canvas);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+}
+
+.hosted-version-picker > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 12px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.hosted-version-picker > summary::-webkit-details-marker {
+    display: none;
+}
+
+.hosted-version-picker > summary::after {
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    content: "";
+}
+
+.hosted-version-picker[open] > summary::after {
+    margin-top: 3px;
+    transform: rotate(225deg);
+}
+
+.hosted-version-picker > ul {
+    position: absolute;
+    top: calc(100% + 6px);
+    inset-inline-start: 0;
+    min-width: 214px;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+}
+
+.hosted-version-picker li > :is(a, span) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 8px;
+    border-radius: 4px;
+    color: inherit;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.hosted-version-picker li > a:hover,
+.hosted-version-picker [aria-current="page"] {
+    background: var(--surface-300, ButtonFace);
+}
+
+.hosted-version-picker small {
+    font-size: 12px;
+}
+
+.hosted-version-picker--floating {
+    position: fixed;
+    bottom: 12px;
+    right: 12px;
+    z-index: 10000;
+}
+
+.hosted-version-picker--floating > ul {
+    top: auto;
+    bottom: calc(100% + 6px);
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}

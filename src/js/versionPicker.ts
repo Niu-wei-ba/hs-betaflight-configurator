@@ -1,53 +1,100 @@
-const portalUrl = (import.meta.env.VITE_VERSION_PORTAL_URL as string | undefined)?.trim();
+import "../css/version-picker.css";
 
-export function getPortalUrl() {
-    if (!portalUrl || typeof window === "undefined") {
-        return null;
+const versions = [
+    { path: "2026.12.1", label: "2026.12.1", edition: "官方版" },
+    { path: "2026.6.1", label: "2026.6.2", edition: "花生版" },
+    { path: "2025.12.2", label: "2025.12.2", edition: "稳定版" },
+];
+
+const pickerId = "version-picker-link";
+const channel = globalThis.location?.pathname.match(/^\/v\/([^/]+)(?:\/|$)/)?.[1];
+export const hasHostedVersionPicker = Boolean(
+    import.meta.env.VITE_VERSION_PORTAL_URL && versions.some(({ path }) => path === channel),
+);
+
+function rememberVersion(path: string) {
+    try {
+        localStorage.setItem("bf-configurator-version", path);
+    } catch {
+        // The version remains reachable when browser storage is unavailable.
     }
-
-    const target = new URL(portalUrl, window.location.origin);
-    const sourceVersion = window.location.pathname.match(/\/v\/(2025\.12\.2|2026\.6\.1|2026\.12\.1)(?:\/|$)/);
-
-    if (sourceVersion) {
-        target.searchParams.set("from", sourceVersion[1]);
-    }
-
-    return target.origin === window.location.origin ? target.href : null;
 }
 
-function mountVersionPicker() {
-    const target = getPortalUrl();
-    if (!target || document.getElementById("version-picker-link")) {
+function createVersionPicker(): HTMLDetailsElement {
+    const picker = document.createElement("details");
+    picker.id = pickerId;
+    picker.className = "hosted-version-picker";
+
+    const trigger = document.createElement("summary");
+    trigger.textContent = "切换版本";
+    picker.append(trigger);
+
+    const list = document.createElement("ul");
+    list.setAttribute("aria-label", "地面站版本");
+    for (const version of versions) {
+        const item = document.createElement("li");
+        const current = version.path === channel;
+        const label = document.createElement(current ? "span" : "a");
+        if (label instanceof HTMLAnchorElement) {
+            label.href = `/v/${  version.path  }/`;
+            label.addEventListener("click", () => rememberVersion(version.path));
+        } else {
+            label.setAttribute("aria-current", "page");
+        }
+        const name = document.createElement("span");
+        name.textContent = version.label;
+        const edition = document.createElement("small");
+        edition.textContent = current ? `${version.edition  } · 当前` : version.edition;
+        label.append(name, edition);
+        item.append(label);
+        list.append(item);
+    }
+    picker.append(list);
+
+    document.addEventListener("click", (event) => {
+        if (event.target instanceof Node && !picker.contains(event.target)) {
+            picker.open = false;
+        }
+    });
+    picker.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && picker.open) {
+            picker.open = false;
+            trigger.focus();
+        }
+    });
+    picker.addEventListener("focusout", (event) => {
+        if (event.relatedTarget instanceof Node && !picker.contains(event.relatedTarget)) {
+            picker.open = false;
+        }
+    });
+
+    return picker;
+}
+
+export function placeVersionPicker(host: unknown) {
+    if (!hasHostedVersionPicker) {
         return;
     }
 
-    const link = document.createElement("a");
-    link.id = "version-picker-link";
-    link.href = target;
-    link.textContent = "切换版本";
-    link.title = "返回地面站版本选择";
-    link.setAttribute("aria-label", "返回地面站版本选择");
-    link.style.cssText = [
-        "position:fixed",
-        "right:12px",
-        "bottom:12px",
-        "z-index:10000",
-        "padding:7px 10px",
-        "border:1px solid var(--surface-500)",
-        "border-radius:6px",
-        "background:var(--surface-700)",
-        "color:var(--text)",
-        "font:600 12px/1.2 sans-serif",
-        "text-decoration:none",
-        "box-shadow:0 4px 14px rgb(0 0 0 / 25%)",
-    ].join(";");
-    document.body.append(link);
+    const container = host instanceof HTMLElement ? host : document.body;
+    const picker = (document.getElementById(pickerId) as HTMLDetailsElement | null) ?? createVersionPicker();
+    if (picker.parentElement !== container) {
+        picker.open = false;
+        picker.classList.toggle("hosted-version-picker--floating", container === document.body);
+        container.append(picker);
+    }
+}
+
+function initializeVersionPicker() {
+    if (!document.getElementById(pickerId)) {
+        placeVersionPicker(null);
+    }
 }
 
 if (typeof document !== "undefined") {
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", mountVersionPicker, { once: true });
+        document.addEventListener("DOMContentLoaded", initializeVersionPicker, { once: true });
     } else {
-        mountVersionPicker();
+        initializeVersionPicker();
     }
 }
