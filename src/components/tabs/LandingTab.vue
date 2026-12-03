@@ -5,9 +5,9 @@
                 <a
                     v-if="!isAndroidApp"
                     class="version-switch-link"
-                    href="/v/2025.12.2/"
-                    aria-label="切换至地面站 2025.12.2版本"
-                    @click="rememberVersion('2025.12.2')"
+                    :href="versionPortalUrl || '/v/2025.12.2/'"
+                    :aria-label="versionPortalUrl ? '切换版本' : '切换至地面站 2025.12.2版本'"
+                    @click="!versionPortalUrl && rememberVersion('2025.12.2')"
                 >
                     <svg
                         aria-hidden="true"
@@ -21,7 +21,7 @@
                         <path d="M3 12a9 9 0 1 0 3-6.7"></path>
                         <path d="M3 4v5h5"></path>
                     </svg>
-                    <span>切换 2025.12.2版本</span>
+                    <span>{{ versionPortalUrl ? "切换版本" : "切换 2025.12.2版本" }}</span>
                 </a>
                 <div class="landing-intro">
                     <header class="landing-hero">
@@ -240,6 +240,7 @@ import BaseTab from "./BaseTab.vue";
 import QqGroupNumber from "../elements/QqGroupNumber.vue";
 import GUI from "../../js/gui";
 import { i18n } from "../../js/localization";
+import { getPortalUrl } from "../../js/versionPicker";
 import { isAndroidNative } from "../../js/AndroidAppUpdate.js";
 import { openVideoTutorials } from "../../js/video_tutorials";
 import qqQrUrl from "../../images/hs-qq-qr.png";
@@ -291,6 +292,7 @@ export default defineComponent({
     name: "LandingTab",
     components: { BaseTab, QqGroupNumber },
     setup() {
+        const versionPortalUrl = getPortalUrl();
         const isAndroidApp = isAndroidNative();
         const availableLanguages = ref(["DEFAULT", ...i18n.getLanguagesAvailables()]);
         const selectedLanguage = ref(i18n.selectedLanguage);
@@ -319,6 +321,7 @@ export default defineComponent({
         });
 
         return {
+            versionPortalUrl,
             availableLanguages,
             buckLogoUrl,
             changeLanguage,
