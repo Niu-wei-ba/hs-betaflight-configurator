@@ -10,7 +10,7 @@
                     </p>
                 </div>
                 <div class="video-tutorials-hero-actions">
-                    <div id="video-tutorial-search-entry"></div>
+                    <div id="video-tutorial-search-entry"><VideoTutorialSearchPanel /></div>
                     <p class="video-tutorials-count">{{ filteredVideos.length }} 个匹配视频</p>
                 </div>
             </header>
@@ -242,6 +242,7 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from "vue";
 import BaseTab from "./BaseTab.vue";
 import VideoTutorialDocument from "../VideoTutorialDocument.vue";
+import VideoTutorialSearchPanel from "../VideoTutorialSearchPanel.vue";
 import {
     VIDEO_TUTORIAL_DOCUMENT_OPEN_EVENT,
     VIDEO_TUTORIAL_SEARCH_EVENT,
@@ -267,7 +268,7 @@ const platformLabels = { bilibili: "B 站", douyin: "抖音" };
 
 export default defineComponent({
     name: "VideoTutorialsTab",
-    components: { BaseTab, VideoTutorialDocument },
+    components: { BaseTab, VideoTutorialDocument, VideoTutorialSearchPanel },
     setup() {
         const catalog = ref(getVideoTutorialCatalog());
         const isLoading = ref(true);

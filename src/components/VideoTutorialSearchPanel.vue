@@ -1,22 +1,20 @@
 <template>
-    <Teleport v-if="isTutorialsTabActive" to="#video-tutorial-search-entry">
-        <form
-            class="video-tutorial-search-entry"
-            role="search"
-            :aria-label="t('tutorialSearchTitle')"
-            @submit.prevent="submitSearch"
-        >
-            <label class="video-tutorial-search-entry__label">
-                <input
-                    v-model="draftQuery"
-                    type="search"
-                    :placeholder="t('tutorialSearchPlaceholder')"
-                    :aria-label="t('tutorialSearchPlaceholder')"
-                />
-            </label>
-            <button type="submit">{{ t("tutorialSearchButton") }}</button>
-        </form>
-    </Teleport>
+    <form
+        class="video-tutorial-search-entry"
+        role="search"
+        :aria-label="t('tutorialSearchTitle')"
+        @submit.prevent="submitSearch"
+    >
+        <label class="video-tutorial-search-entry__label">
+            <input
+                v-model="draftQuery"
+                type="search"
+                :placeholder="t('tutorialSearchPlaceholder')"
+                :aria-label="t('tutorialSearchPlaceholder')"
+            />
+        </label>
+        <button type="submit">{{ t("tutorialSearchButton") }}</button>
+    </form>
     <aside
         v-if="isOpen"
         class="video-tutorial-search-panel"
@@ -230,7 +228,6 @@
 <script>
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import i18next from "i18next";
-import { vueTabState } from "../js/vue_tab_mounter.js";
 import VideoTutorialDocument from "./VideoTutorialDocument.vue";
 import {
     getVideoTutorialEmbedReferrerPolicy,
@@ -274,7 +271,6 @@ export default defineComponent({
         const failedThumbnailIds = ref(new Set());
         const failedAuthorAvatarIds = ref(new Set());
         const languageVersion = ref(0);
-        const isTutorialsTabActive = computed(() => vueTabState.activeTabName === "video_tutorials");
         const selectedEmbedUrl = computed(() => getVideoTutorialEmbedUrl(selectedVideo.value));
         const selectedVideoSourceUrl = computed(() => getVideoTutorialSourceUrl(selectedVideo.value));
         const canEmbedSelectedVideo = computed(
@@ -382,9 +378,6 @@ export default defineComponent({
         };
 
         watch(isOpen, updateLayout);
-        watch(isTutorialsTabActive, (isActive) => {
-            if (!isActive) closePanel();
-        });
         onMounted(() => {
             i18next.on("languageChanged", handleLanguageChange);
         });
@@ -417,7 +410,6 @@ export default defineComponent({
             documentError,
             documentLoading,
             draftQuery,
-            isTutorialsTabActive,
             selectedVideo,
             submittedQuery,
             submitSearch,

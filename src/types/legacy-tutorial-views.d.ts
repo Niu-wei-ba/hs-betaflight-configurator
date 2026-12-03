@@ -9,11 +9,6 @@ declare module "*/VideoTutorialsTab.vue" {
     export default component;
 }
 
-declare module "*/VideoTutorialSearchPanel.vue" {
-    const component: import("vue").DefineComponent;
-    export default component;
-}
-
 declare module "*/VideoTutorialFloatingPlayer.vue" {
     const component: import("vue").DefineComponent;
     export default component;

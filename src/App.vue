@@ -35,7 +35,6 @@
                     </keep-alive>
                 </div>
             </div>
-            <VideoTutorialSearchPanel />
             <VideoTutorialFloatingPlayer />
             <status-bar
                 :port-usage-down="PortUsage.port_usage_down"
@@ -82,7 +81,6 @@ import {
 } from "./js/vue_tab_mounter.js";
 import { VueTabComponents } from "./js/vue_tab_registry";
 
-const VideoTutorialSearchPanel = defineAsyncComponent(() => import("./components/VideoTutorialSearchPanel.vue"));
 const VideoTutorialFloatingPlayer = defineAsyncComponent(() => import("./components/VideoTutorialFloatingPlayer.vue"));
 
 // Tests or unusual entry points may run without init.js; init.js overwrites this synchronously after its model exists.
