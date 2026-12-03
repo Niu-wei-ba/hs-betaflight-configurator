@@ -63,11 +63,6 @@ function createVersionPicker(): HTMLDetailsElement {
     }
     picker.append(list);
 
-    document.addEventListener("click", (event) => {
-        if (event.target instanceof Node && !picker.contains(event.target)) {
-            picker.open = false;
-        }
-    });
     picker.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && picker.open) {
             picker.open = false;
@@ -83,30 +78,27 @@ function createVersionPicker(): HTMLDetailsElement {
     return picker;
 }
 
+let activePicker: HTMLDetailsElement | undefined;
+
+function closeOnOutsideClick(event: MouseEvent) {
+    if (activePicker?.open && event.target instanceof Node && !activePicker.contains(event.target)) {
+        activePicker.open = false;
+    }
+}
+
 export function placeVersionPicker(host: unknown) {
-    if (!hasHostedVersionPicker) {
+    if (!(host instanceof HTMLElement)) {
+        document.removeEventListener("click", closeOnOutsideClick);
+        activePicker?.remove();
+        activePicker = undefined;
         return;
     }
 
-    const container = host instanceof HTMLElement ? host : document.body;
-    const picker = (document.getElementById(pickerId) as HTMLDetailsElement | null) ?? createVersionPicker();
-    if (picker.parentElement !== container) {
-        picker.open = false;
-        picker.classList.toggle("hosted-version-picker--floating", container === document.body);
-        container.append(picker);
+    if (!activePicker) {
+        activePicker = createVersionPicker();
+        document.addEventListener("click", closeOnOutsideClick);
     }
-}
-
-function initializeVersionPicker() {
-    if (!document.getElementById(pickerId)) {
-        placeVersionPicker(null);
-    }
-}
-
-if (typeof document !== "undefined") {
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initializeVersionPicker, { once: true });
-    } else {
-        initializeVersionPicker();
+    if (activePicker.parentElement !== host) {
+        host.append(activePicker);
     }
 }

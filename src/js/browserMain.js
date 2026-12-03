@@ -48,7 +48,6 @@ import "multiple-select/dist/multiple-select.min.css";
 import "../components/EscDshotDirection/Styles.css";
 import "../css/dark-theme.less";
 import "./main";
-import "./versionPicker";
 
 import GUI from "./gui";
 import { registerSW } from "virtual:pwa-register";
