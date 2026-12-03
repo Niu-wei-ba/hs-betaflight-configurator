@@ -12,6 +12,11 @@ import settingsSearchIndexPlugin from "./scripts/vite-plugin-settings-search.mjs
 import nuxtUiViteOptions from "./nuxt-ui.vite.ts";
 import { getCommitHash } from "./scripts/git-commit-hash.ts";
 
+const webBasePath = process.env.VITE_WEB_BASE_PATH || "./";
+if (webBasePath !== "./" && !/^\/(?:[A-Za-z0-9._-]+\/)*$/.test(webBasePath)) {
+    throw new Error("VITE_WEB_BASE_PATH must be an absolute path with a trailing slash");
+}
+
 const commitHash = getCommitHash({ cwd: import.meta.dirname });
 
 const devHostname = process.env.BF_DEV_HOSTNAME || "local.betaflight.com";
@@ -154,7 +159,7 @@ function isCycleBreakingImport(warning: { message?: string }) {
 }
 
 export default defineConfig({
-    base: "./", // Important for production APK asset paths
+    base: webBasePath,
     define: {
         __APP_VERSION__: JSON.stringify(pkg.version),
         __APP_PRODUCTNAME__: JSON.stringify(pkg.productName),
@@ -208,25 +213,28 @@ export default defineConfig({
         }).filter((plugin) => plugin.name === "vite-plugin-static-copy:build"),
         VitePWA({
             registerType: "prompt",
+            scope: webBasePath,
             workbox: {
+                cacheId: `betaflight-configurator-${  webBasePath.replace(/[^A-Za-z0-9]+/g, "-")}`,
                 globPatterns: ["**/*.{js,css,html,ico,png,svg,json,mcm,gltf}"],
                 // 5MB
                 maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
             },
             includeAssets: ["favicon.ico", "apple-touch-icon.png"],
             manifest: {
+                id: webBasePath,
                 name: pkg.displayName,
                 short_name: pkg.productName,
                 description: pkg.description,
                 theme_color: "#ffffff",
                 icons: [
                     {
-                        src: "/images/pwa/pwa-192-192.png",
+                        src: "images/pwa/pwa-192-192.png",
                         sizes: "192x192",
                         type: "image/png",
                     },
                     {
-                        src: "/images/pwa/pwa-512-512.png",
+                        src: "images/pwa/pwa-512-512.png",
                         sizes: "512x512",
                         type: "image/png",
                     },

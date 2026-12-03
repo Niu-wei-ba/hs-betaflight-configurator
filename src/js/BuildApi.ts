@@ -23,6 +23,7 @@ import { gui_log } from "./gui_log";
 import { i18n } from "./localization";
 import { get as getStorage, set as setStorage } from "./SessionStorage";
 import LoginApi from "./LoginApi";
+import { firmwareApiUrl } from "./firmwareApiRouting";
 import { useAppInfoStore } from "../stores/appInfo";
 import type { BuildOptionsResponse, TargetDetail } from "../components/tabs/firmware-flasher/flasherState";
 import type { FirmwareRelease, TargetDescriptor } from "../composables/useBoardSelection";
@@ -169,22 +170,22 @@ export default class BuildApi {
     }
 
     async loadTargets(): Promise<TargetDescriptor[] | null> {
-        const url = `${this._url}/api/targets`;
+        const url = firmwareApiUrl(`/api/targets`);
         return await this.fetchCachedJson<TargetDescriptor[]>(url);
     }
 
     async loadTargetReleases(target: string): Promise<{ releases: FirmwareRelease[] } | null> {
-        const url = `${this._url}/api/targets/${target}`;
+        const url = firmwareApiUrl(`/api/targets/${target}`);
         return await this.fetchCachedJson<{ releases: FirmwareRelease[] }>(url);
     }
 
     async loadTarget(target: string, release: string): Promise<TargetDetail | null> {
-        const url = `${this._url}/api/builds/${release}/${target}`;
+        const url = firmwareApiUrl(`/api/builds/${release}/${target}`);
         return await this.fetchCachedJson<TargetDetail>(url);
     }
 
     async loadTargetFirmware(path: string): Promise<Uint8Array | null> {
-        const url = `${this._url}${path}`;
+        const url = firmwareApiUrl(path);
         return await this.fetchBytes(url);
     }
 
@@ -216,7 +217,7 @@ export default class BuildApi {
     }
 
     async requestBuild(request: CloudBuildRequest): Promise<BuildResponse | null> {
-        const url = `${this._url}/api/builds`;
+        const url = firmwareApiUrl(`/api/builds`);
 
         const authHeaders = await this._authHeaders();
         const response = await fetch(url, {
@@ -238,27 +239,27 @@ export default class BuildApi {
     }
 
     async requestBuildStatus(key: string): Promise<BuildStatusResponse | null> {
-        const url = `${this._url}/api/builds/${key}/status`;
+        const url = firmwareApiUrl(`/api/builds/${key}/status`);
         return await this.fetchJson<BuildStatusResponse>(url);
     }
 
     async requestBuildOptions(key: string): Promise<BuildRequestDetail | null> {
-        const url = `${this._url}/api/builds/${key}/json`;
+        const url = firmwareApiUrl(`/api/builds/${key}/json`);
         return await this.fetchJson<BuildRequestDetail>(url);
     }
 
     async loadOptions(release: string): Promise<BuildOptionsResponse | null> {
-        const url = `${this._url}/api/options/${release}`;
+        const url = firmwareApiUrl(`/api/options/${release}`);
         return await this.fetchJson<BuildOptionsResponse>(url);
     }
 
     async loadOptionsByBuildKey(release: string, key: string): Promise<BuildOptionsResponse | null> {
-        const url = `${this._url}/api/options/${release}/${key}`;
+        const url = firmwareApiUrl(`/api/options/${release}/${key}`);
         return await this.fetchJson<BuildOptionsResponse>(url);
     }
 
     async loadCommits(release: string): Promise<ReleaseCommit[] | null> {
-        const url = `${this._url}/api/releases/${release}/commits`;
+        const url = firmwareApiUrl(`/api/releases/${release}/commits`);
         return await this.fetchJson<ReleaseCommit[]>(url);
     }
 
@@ -269,7 +270,7 @@ export default class BuildApi {
 
     async loadDeviceFilters(): Promise<unknown> {
         try {
-            return await this.fetchJson<unknown>(`${this._url}/api/app/devices`);
+            return await this.fetchJson<unknown>(firmwareApiUrl(`/api/app/devices`));
         } catch {
             // offline or network error — caller falls back to cache
             return null;

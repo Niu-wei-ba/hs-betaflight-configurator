@@ -28,6 +28,7 @@ import "../components/MotorOutputReordering/Styles.css";
 import "../components/EscDshotDirection/Styles.css";
 import "../css/dark-theme.less";
 import "./main";
+import "./versionPicker";
 
 import { i18n } from "./localization";
 import { pinia } from "./pinia_instance";
