@@ -1,9 +1,9 @@
 import "../css/version-picker.css";
 
 const versions = [
-    { path: "2026.12.1", label: "2026.12.1", edition: "官方版" },
-    { path: "2026.6.1", label: "2026.6.2", edition: "花生版" },
-    { path: "2025.12.2", label: "2025.12.2", edition: "稳定版" },
+    { path: "2026.12.1", label: "2026.12.1" },
+    { path: "2026.6.1", label: "2026.6.2" },
+    { path: "2025.12.2", label: "2025.12.2" },
 ];
 
 const pickerId = "version-picker-link";
@@ -49,9 +49,15 @@ function createVersionPicker(): HTMLDetailsElement {
         }
         const name = document.createElement("span");
         name.textContent = version.label;
-        const edition = document.createElement("small");
-        edition.textContent = current ? `${version.edition} · 当前` : version.edition;
-        label.append(name, edition);
+        label.append(name);
+        if (current) {
+            const badge = document.createElement("small");
+            badge.className = "hosted-version-picker__current";
+            badge.textContent = "当前";
+            label.append(badge);
+        } else if (unavailable) {
+            label.setAttribute("aria-label", `${version.label  }，需更新浏览器`);
+        }
         item.append(label);
         list.append(item);
     }
