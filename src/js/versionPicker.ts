@@ -29,22 +29,33 @@ function createVersionPicker(): HTMLDetailsElement {
     trigger.textContent = "切换版本";
     picker.append(trigger);
 
+    const supportsNewerVersions = Boolean(
+        window.Proxy && window.AbortController && window.URLSearchParams && window.CSS?.supports("display", "grid"),
+    );
     const list = document.createElement("ul");
     list.setAttribute("aria-label", "地面站版本");
     for (const version of versions) {
         const item = document.createElement("li");
         const current = version.path === channel;
-        const label = document.createElement(current ? "span" : "a");
+        const unavailable = !current && !supportsNewerVersions && version.path !== "2025.12.2";
+        const label = document.createElement(current || unavailable ? "span" : "a");
         if (label instanceof HTMLAnchorElement) {
             label.href = "/v/" + version.path + "/";
             label.addEventListener("click", () => rememberVersion(version.path));
-        } else {
+        } else if (current) {
             label.setAttribute("aria-current", "page");
+        } else {
+            label.setAttribute("aria-disabled", "true");
         }
         const name = document.createElement("span");
         name.textContent = version.label;
         const edition = document.createElement("small");
-        edition.textContent = current ? version.edition + " · 当前" : version.edition;
+        edition.textContent = version.edition;
+        if (current) {
+            edition.textContent += " · 当前";
+        } else if (unavailable) {
+            edition.textContent = "需更新浏览器";
+        }
         label.append(name, edition);
         item.append(label);
         list.append(item);
