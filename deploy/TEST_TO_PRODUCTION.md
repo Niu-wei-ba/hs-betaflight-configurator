@@ -35,6 +35,8 @@ npm run build
 
 `deploy/version-portal/` 是正式入口的源码。只有入口发生变更时才将该目录发布到 `portal/releases/`，验证固定版本路径及其 API 后再切换 `portal/current`。保留已有根路径 Service Worker 清理逻辑。
 
+首次发布固定路径或更新入口后，按需在 EdgeOne 刷新受影响的 HTML 和 Service Worker URL。用普通公开 URL 复测缓存，避免只看带查询参数的验收地址。
+
 上线后用正式域名验证站点默认入口、保存的版本、旧浏览器回退和三个版本的页面。验证新版 PWA 的作用域、固件目标、指定提交构建和下载，以及预设、地图、高程和 NOAA。核对旧版指针和共享 API。
 
 前端问题可将该版本的 `current` 指回上一个产物。入口问题可恢复原 `portal/current`。如需撤回首次上线，先恢复入口，再恢复正式站 Nginx 配置并 reload，最后停用 2026.12 专用容器。留存发布目录与备份以便排查。
