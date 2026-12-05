@@ -1,4 +1,4 @@
-.hosted-version-picker {
+.hosted-version-switcher {
     --picker-text: var(--ui-text, var(--text, CanvasText));
     --picker-surface: var(--ui-bg, var(--surface-100, Canvas));
     --picker-border: var(--ui-border, var(--surface-400, GrayText));
@@ -6,13 +6,20 @@
     --picker-accent: var(--primary-500, Highlight);
     --picker-accent-subtle: var(--primary-transparent-1, var(--picker-hover));
     --picker-accent-soft: var(--primary-transparent-2, var(--picker-hover));
-    position: relative;
-    display: inline-block;
-    z-index: 3;
     color: var(--picker-text);
     text-align: start;
     font-size: 13px;
     line-height: 1.4;
+}
+
+.hosted-version-picker {
+    position: relative;
+    display: inline-block;
+    z-index: 3;
+}
+
+.hosted-version-picker__inline {
+    display: none;
 }
 
 .hosted-version-picker > summary,
@@ -71,7 +78,7 @@
     list-style: none;
 }
 
-.hosted-version-picker li > :is(a, span) {
+.hosted-version-switcher li > :is(a, span) {
     display: flex;
     box-sizing: border-box;
     align-items: center;
@@ -87,17 +94,17 @@
     text-decoration: none;
 }
 
-.hosted-version-picker li > a:hover {
+.hosted-version-switcher li > a:hover {
     background: var(--picker-hover);
 }
 
 .hosted-version-picker summary:focus-visible,
-.hosted-version-picker a:focus-visible {
+.hosted-version-switcher a:focus-visible {
     outline: 2px solid var(--picker-accent);
     outline-offset: 1px;
 }
 
-.hosted-version-picker [aria-current="page"] {
+.hosted-version-switcher [aria-current="page"] {
     background: var(--picker-accent-subtle);
     font-weight: 600;
 }
@@ -110,6 +117,42 @@
     line-height: 1.5;
 }
 
-.hosted-version-picker [aria-disabled="true"] {
+.hosted-version-switcher [aria-disabled="true"] {
     opacity: 0.55;
+}
+
+@media (min-width: 768px) {
+    .hosted-version-picker {
+        display: none;
+    }
+
+    .hosted-version-picker__inline {
+        display: block;
+    }
+
+    .hosted-version-picker__inline > ul {
+        display: flex;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .hosted-version-picker__inline li > :is(a, span) {
+        justify-content: center;
+        min-width: 92px;
+        min-height: 40px;
+        border: 1px solid var(--picker-border);
+        border-radius: 8px;
+        background: var(--picker-surface);
+    }
+
+    .hosted-version-picker__inline li > a:hover {
+        background: var(--picker-hover);
+    }
+
+    .hosted-version-picker__inline [aria-current="page"] {
+        border-color: var(--picker-accent);
+        background: var(--picker-accent-subtle);
+    }
 }
