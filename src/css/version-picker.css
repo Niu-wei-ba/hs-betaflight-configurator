@@ -78,7 +78,8 @@
     list-style: none;
 }
 
-.hosted-version-switcher li > :is(a, span) {
+.hosted-version-switcher li > a,
+.hosted-version-switcher li > span {
     display: flex;
     box-sizing: border-box;
     align-items: center;
@@ -138,7 +139,8 @@
         list-style: none;
     }
 
-    .hosted-version-picker__inline li > :is(a, span) {
+    .hosted-version-picker__inline li > a,
+    .hosted-version-picker__inline li > span {
         justify-content: center;
         min-width: 92px;
         min-height: 40px;
