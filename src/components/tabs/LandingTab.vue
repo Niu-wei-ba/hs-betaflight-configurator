@@ -2,42 +2,25 @@
     <BaseTab tab-name="landing">
         <main class="content_wrapper landing-page" aria-labelledby="landing-title">
             <section class="landing-shell">
-                <a
-                    class="version-switch-link"
-                    href="/v/2026.6.1/"
-                    aria-label="切换至地面站 2026.6.1版本"
-                    @click="rememberVersion('2026.6.1')"
-                >
-                    <svg
-                        aria-hidden="true"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path d="M3 12a9 9 0 1 0 3-6.7"></path>
-                        <path d="M3 4v5h5"></path>
-                    </svg>
-                    <span>切换 2026.6.1版本</span>
-                </a>
+                <div class="landing-topline">
+                    <div v-if="hasHostedVersionPicker" :ref="placeVersionPicker" class="landing-version-picker"></div>
+                    <p class="hero-kicker">
+                        <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="m13 2-9 12h7l-1 8 10-13h-7z"></path>
+                        </svg>
+                        更快下载 · 更稳访问 · 官方同步
+                    </p>
+                </div>
                 <div class="landing-intro">
                     <header class="landing-hero">
-                        <p class="hero-kicker">
-                            <svg
-                                aria-hidden="true"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <path d="m13 2-9 12h7l-1 8 10-13h-7z"></path>
-                            </svg>
-                            更快下载 · 更稳访问 · 官方同步
-                        </p>
                         <h1 id="landing-title">Betaflight <em>中国镜像站</em></h1>
                         <p class="hero-subtitle">为穿越机玩家提供更稳定、更快速的资源与交流平台</p>
                     </header>
@@ -234,6 +217,7 @@
 <script>
 import { defineComponent, onMounted, ref } from "vue";
 import BaseTab from "./BaseTab.vue";
+import { hasHostedVersionPicker, placeVersionPicker } from "../../js/versionPicker";
 import GUI from "../../js/gui";
 import { i18n } from "../../js/localization";
 import { openVideoTutorials } from "../../js/video_tutorials";
@@ -295,14 +279,6 @@ export default defineComponent({
             }
         }
 
-        function rememberVersion(version) {
-            try {
-                window.localStorage.setItem("bf-configurator-version", version);
-            } catch (error) {
-                // Storage can be unavailable in private browser contexts.
-            }
-        }
-
         onMounted(() => GUI.content_ready());
 
         return {
@@ -312,7 +288,8 @@ export default defineComponent({
             communityBenefits,
             openVideoTutorials,
             qqQrUrl,
-            rememberVersion,
+            hasHostedVersionPicker,
+            placeVersionPicker,
             resourceCards,
             selectedLanguage,
             tutorialCards,
@@ -346,44 +323,31 @@ export default defineComponent({
     margin: 0 auto;
     padding: 30px 38px 22px;
 }
-.version-switch-link {
-    position: absolute;
-    top: 28px;
-    left: 38px;
-    display: inline-flex;
+.landing-topline {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) max-content minmax(0, 1fr);
     align-items: center;
-    gap: 8px;
-    min-height: 42px;
-    padding: 0 13px;
-    border: 1px solid #dce1e8;
-    border-radius: 8px;
-    background: rgb(255 255 255 / 92%);
-    box-shadow: 0 7px 16px rgb(16 24 39 / 6%);
-    color: #3b4658;
-    font-size: 14px;
-    font-weight: 750;
-    line-height: 1;
-    text-decoration: none;
-    transition:
-        border-color 0.18s ease,
-        box-shadow 0.18s ease,
-        color 0.18s ease,
-        transform 0.18s ease;
+    gap: 12px;
+    margin-bottom: 14px;
 }
-.version-switch-link svg {
-    width: 18px;
-    height: 18px;
-    color: var(--amber-deep);
+.landing-version-picker {
+    grid-column: 1;
+    justify-self: start;
+    width: fit-content;
 }
-.version-switch-link:hover {
-    border-color: #ffd979;
-    box-shadow: 0 10px 20px rgb(16 24 39 / 10%);
-    color: var(--amber-deep);
-    transform: translateY(-1px);
+.landing-topline .hero-kicker {
+    grid-column: 2;
+    justify-self: center;
 }
-.version-switch-link:focus-visible {
-    outline: 3px solid rgb(255 179 0 / 55%);
-    outline-offset: 3px;
+@media (max-width: 767px) {
+    .landing-topline {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .landing-topline .hero-kicker {
+        align-self: center;
+    }
 }
 .landing-intro {
     display: grid;
@@ -826,11 +790,6 @@ export default defineComponent({
     .landing-shell {
         padding: 28px;
     }
-    .version-switch-link {
-        position: static;
-        width: fit-content;
-        margin: 0 0 14px;
-    }
     .landing-intro {
         display: flex;
         flex-direction: column;
@@ -872,10 +831,8 @@ export default defineComponent({
     .landing-shell {
         padding: 20px 12px 16px;
     }
-    .version-switch-link {
-        min-height: 40px;
+    .landing-topline {
         margin-bottom: 12px;
-        font-size: 13px;
     }
     .landing-sponsor img {
         width: 102px;

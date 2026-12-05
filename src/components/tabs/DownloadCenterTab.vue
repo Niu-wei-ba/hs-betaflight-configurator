@@ -3,12 +3,48 @@
         <div class="content_wrapper">
             <h1 class="tab_title">下载中心</h1>
             <div class="download-grid">
-                <article v-for="item in downloads" :key="item.url" class="gui_box download-card">
-                    <h2>{{ item.title }}</h2>
-                    <p>{{ item.description }}</p>
-                    <a :href="item.url" target="_blank" rel="noopener noreferrer" class="download-link">
+                <article v-for="release in releases" :key="release.version" class="gui_box download-card">
+                    <h2>Betaflight Configurator {{ release.version }}</h2>
+                    <p>{{ release.description }}</p>
+                    <ul class="download-list">
+                        <template v-for="group in release.platforms" :key="group.platform">
+                            <li v-for="installer in group.installers" :key="installer.file">
+                                <a
+                                    :href="`${cdnBaseUrl}/${installer.file}`"
+                                    :aria-label="`下载 ${platformNames[group.platform]}${installer.label ? ' ' + installer.label : ''} · ${release.version}`"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="download-link"
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        aria-hidden="true"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.65"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <path :d="platformIcons[group.platform]" />
+                                    </svg>
+                                    {{ platformNames[group.platform]
+                                    }}{{ installer.label ? " " + installer.label : "" }}
+                                </a>
+                            </li>
+                        </template>
+                    </ul>
+                </article>
+                <article v-for="tool in driverTools" :key="tool.file" class="gui_box download-card">
+                    <h2>{{ tool.name }} · Windows</h2>
+                    <p>{{ tool.description }}</p>
+                    <a
+                        :href="`${cdnBaseUrl}/${tool.file}`"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="download-link"
+                    >
                         <i class="fas fa-download" aria-hidden="true"></i>
-                        {{ item.action }}
+                        下载 {{ tool.name }}
                     </a>
                 </article>
             </div>
@@ -29,39 +65,56 @@ import GUI from "../../js/gui";
 
 const cdnBaseUrl = "https://download.hs-fpv.com/downloads";
 
-const downloads = [
+const platformNames = {
+    windows: "Windows",
+    macos: "macOS",
+    android: "Android",
+    linux: "Linux",
+};
+
+const platformIcons = {
+    windows: "M3.5 5.2 20.5 3v18l-17-2.2V5.2ZM10.5 4.3v15.4M3.5 12h17",
+    macos: "M12 8.7c-1.2 0-2.2-1.2-4.1-1.2-2.7 0-4.4 2-4.4 4.8 0 3.8 2.7 8.2 5.2 8.2 1.3 0 2-1 3.3-1s2 1 3.3 1c2.2 0 3.8-2.7 4.7-5.3a4 4 0 0 1-.4-6.1 4.3 4.3 0 0 0-3.5-1.6c-1.9 0-3 1.2-4.1 1.2Zm0-2.1c.2-2 1.6-3.4 3.6-3.6-.2 1.9-1.6 3.4-3.6 3.6Z",
+    android: "M4 16a8 8 0 0 1 16 0v2H4v-2ZM7.5 8.8 5.8 6m10.7 2.8L18.2 6M2 18h20M8.5 13.5h.1m6.8 0h.1",
+    linux: "M6 17c-.4-2.5.6-4.9 2-6.4V8a4 4 0 1 1 8 0v2.6c1.4 1.5 2.4 3.9 2 6.4M6 17c-1.5 0-2.5.8-2.5 2 0 1.1 1.1 1.5 2.5 1.5 1.6 0 2.9-.4 4-1.3m4 0c1.1.9 2.4 1.3 4 1.3 1.4 0 2.5-.4 2.5-1.5 0-1.2-1-2-2.5-2M9 18.4c.8.7 1.8 1.1 3 1.1s2.2-.4 3-1.1M10.3 8h.1m3.2 0h.1M10.5 10.2 12 11l1.5-.8",
+};
+
+const releases = [
     {
-        title: "Betaflight Configurator · Android",
-        description: "2026.6.1 Android 安装包；仅此 Android 版已集成网络代理，支持从网络加载固件。",
-        action: "下载 APK",
-        url: `${cdnBaseUrl}/betaflight-configurator_2026.6.1_android.apk`,
-    },
-    {
-        title: "Betaflight Configurator 2026.6.1 · Windows x64",
-        description: "Betaflight 官方原版 2026.6.1 Windows x64 安装包，不含网络代理。",
-        action: "下载 Windows x64 安装包",
-        url: `${cdnBaseUrl}/betaflight-2026.6.1-x64-setup.exe`,
-    },
-    {
-        title: "Betaflight Configurator 2026.6.1 · macOS Apple Silicon (aarch64)",
-        description: "Betaflight 官方原版 2026.6.1 macOS Apple Silicon（aarch64）安装包，不含网络代理。",
-        action: "下载 macOS Apple Silicon 安装包",
-        url: `${cdnBaseUrl}/betaflight-2026.6.1-aarch64.dmg`,
-    },
-    {
-        title: "Zadig 2.9 · Windows",
-        description: "安装或替换 USB 驱动，适用于 Windows 无法识别 STM32 Bootloader（DFU）的情况。",
-        action: "下载 Zadig 2.9",
-        url: `${cdnBaseUrl}/zadig-2.9.exe`,
-    },
-    {
-        title: "ImpulseRC Driver Fixer · Windows",
-        description: "自动修复 Windows 上的飞控 USB 驱动，适用于飞控进入 DFU 模式后无法识别的情况。",
-        action: "下载 ImpulseRC Driver Fixer",
-        url: `${cdnBaseUrl}/ImpulseRC_Driver_Fixer.exe`,
+        version: "2026.6",
+        description: "Windows 和 macOS 为 2026.6.1 官方原版。Android 花生版内置网络代理，支持在线加载固件。",
+        platforms: [
+            {
+                platform: "windows",
+                installers: [{ label: "x64", file: "betaflight-2026.6.1-x64-setup.exe" }],
+            },
+            {
+                platform: "macos",
+                installers: [{ label: "Apple Silicon", file: "betaflight-2026.6.1-aarch64.dmg" }],
+            },
+            {
+                platform: "android",
+                installers: [
+                    { label: "原版 APK（2026.6.2）", file: "betaflight-app-2026.6.2-original.apk" },
+                    { label: "花生版 APK（2026.6.1）", file: "betaflight-configurator_2026.6.1_android.apk" },
+                ],
+            },
+        ],
     },
 ];
 
+const driverTools = [
+    {
+        name: "Zadig 2.9",
+        description: "安装或替换 USB 驱动，适用于 Windows 无法识别 STM32 Bootloader（DFU）的情况。",
+        file: "zadig-2.9.exe",
+    },
+    {
+        name: "ImpulseRC Driver Fixer",
+        description: "自动修复 Windows 上的飞控 USB 驱动，适用于飞控进入 DFU 模式后无法识别的情况。",
+        file: "ImpulseRC_Driver_Fixer.exe",
+    },
+];
 onMounted(() => {
     GUI.content_ready();
 });
@@ -101,6 +154,20 @@ onMounted(() => {
         box-sizing: border-box;
         height: auto;
         min-height: 150px;
+    }
+
+    .download-list {
+        display: grid;
+        gap: 6px;
+        padding: 0;
+        margin: 8px 0 0;
+        list-style: none;
+    }
+
+    .download-link svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
     }
 
     .download-link {
