@@ -1,53 +1,113 @@
-const portalUrl = String(import.meta.env.VITE_VERSION_PORTAL_URL || "").trim();
+import "../css/version-picker.css";
 
-function getPortalUrl() {
-    if (!portalUrl || typeof window === "undefined") {
-        return null;
+const versions = [
+    { path: "2026.12.1", label: "2026.12.1" },
+    { path: "2026.6.1", label: "2026.6.2" },
+    { path: "2025.12.2", label: "2025.12.2" },
+];
+
+const channel =
+    typeof window === "undefined" ? undefined : window.location.pathname.match(/^\/v\/([^/]+)(?:\/|$)/)?.[1];
+export const hasHostedVersionPicker = Boolean(
+    import.meta.env.VITE_VERSION_PORTAL_URL && versions.some(({ path }) => path === channel),
+);
+
+export function rememberVersion(path) {
+    try {
+        localStorage.setItem("bf-configurator-version", path);
+    } catch {
+        // The version remains reachable when browser storage is unavailable.
     }
-
-    const target = new URL(portalUrl, window.location.origin);
-    const sourceVersion = window.location.pathname.match(/\/v\/(2025\.12\.2|2026\.6\.1)(?:\/|$)/);
-
-    if (sourceVersion) {
-        target.searchParams.set("from", sourceVersion[1]);
-    }
-
-    return target.origin === window.location.origin ? target.href : null;
 }
 
-function mountVersionPicker() {
-    const target = getPortalUrl();
-    if (!target || document.getElementById("version-picker-link")) {
+function createVersionList() {
+    const supportsNewerVersions = Boolean(
+        window.Proxy && window.AbortController && window.URLSearchParams && window.CSS?.supports("display", "grid"),
+    );
+    const list = document.createElement("ul");
+    for (const version of versions) {
+        const item = document.createElement("li");
+        const current = version.path === channel;
+        const unavailable = !current && !supportsNewerVersions && version.path !== "2025.12.2";
+        const label = document.createElement(current || unavailable ? "span" : "a");
+        if (label instanceof HTMLAnchorElement) {
+            label.href = `/v/${version.path}/`;
+            label.addEventListener("click", () => rememberVersion(version.path));
+        } else if (current) {
+            label.setAttribute("aria-current", "page");
+        } else {
+            label.setAttribute("aria-disabled", "true");
+            label.setAttribute("aria-label", `${version.label}，需更新浏览器`);
+        }
+        const name = document.createElement("span");
+        name.textContent = version.label;
+        label.append(name);
+        if (current) {
+            const badge = document.createElement("small");
+            badge.className = "hosted-version-picker__current";
+            badge.textContent = "当前";
+            label.append(badge);
+        }
+        item.append(label);
+        list.append(item);
+    }
+    return list;
+}
+
+function createVersionPicker() {
+    const element = document.createElement("div");
+    element.className = "hosted-version-switcher";
+
+    const inlinePicker = document.createElement("nav");
+    inlinePicker.className = "hosted-version-picker__inline";
+    inlinePicker.setAttribute("aria-label", "地面站版本");
+    inlinePicker.append(createVersionList());
+
+    const dropdown = document.createElement("details");
+    dropdown.id = "version-picker-link";
+    dropdown.className = "hosted-version-picker";
+    const trigger = document.createElement("summary");
+    trigger.textContent = "切换版本";
+    const menu = createVersionList();
+    menu.setAttribute("aria-label", "地面站版本");
+    dropdown.append(trigger, menu);
+    dropdown.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && dropdown.open) {
+            dropdown.open = false;
+            trigger.focus();
+        }
+    });
+    dropdown.addEventListener("focusout", (event) => {
+        if (event.relatedTarget instanceof Node && !dropdown.contains(event.relatedTarget)) {
+            dropdown.open = false;
+        }
+    });
+    element.append(inlinePicker, dropdown);
+    return { element, dropdown };
+}
+
+let activePicker;
+
+function closeOnOutsideClick(event) {
+    const dropdown = activePicker?.dropdown;
+    if (dropdown?.open && event.target instanceof Node && !dropdown.contains(event.target)) {
+        dropdown.open = false;
+    }
+}
+
+export function placeVersionPicker(host) {
+    if (!(host instanceof HTMLElement)) {
+        document.removeEventListener("click", closeOnOutsideClick);
+        activePicker?.element.remove();
+        activePicker = undefined;
         return;
     }
 
-    const link = document.createElement("a");
-    link.id = "version-picker-link";
-    link.href = target;
-    link.textContent = "切换版本";
-    link.title = "返回地面站版本选择";
-    link.setAttribute("aria-label", "返回地面站版本选择");
-    link.style.cssText = [
-        "position:fixed",
-        "right:12px",
-        "bottom:12px",
-        "z-index:10000",
-        "padding:7px 10px",
-        "border:1px solid var(--surface-500)",
-        "border-radius:6px",
-        "background:var(--surface-700)",
-        "color:var(--text)",
-        "font:600 12px/1.2 sans-serif",
-        "text-decoration:none",
-        "box-shadow:0 4px 14px rgb(0 0 0 / 25%)",
-    ].join(";");
-    document.body.append(link);
-}
-
-if (typeof document !== "undefined") {
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", mountVersionPicker, { once: true });
-    } else {
-        mountVersionPicker();
+    if (!activePicker) {
+        activePicker = createVersionPicker();
+        document.addEventListener("click", closeOnOutsideClick);
+    }
+    if (activePicker.element.parentElement !== host) {
+        host.append(activePicker.element);
     }
 }
