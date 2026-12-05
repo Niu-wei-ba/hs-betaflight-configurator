@@ -2,27 +2,29 @@
     <BaseTab tab-name="landing">
         <main class="content_wrapper landing-page" aria-labelledby="landing-title">
             <section class="landing-shell">
-                <div
-                    v-if="hasHostedVersionPicker && !isAndroidApp"
-                    :ref="placeVersionPicker"
-                    class="landing-version-picker"
-                ></div>
+                <div class="landing-topline">
+                    <div
+                        v-if="hasHostedVersionPicker && !isAndroidApp"
+                        :ref="placeVersionPicker"
+                        class="landing-version-picker"
+                    ></div>
+                    <p class="hero-kicker">
+                        <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="m13 2-9 12h7l-1 8 10-13h-7z"></path>
+                        </svg>
+                        更快下载 · 更稳访问 · 官方同步
+                    </p>
+                </div>
                 <div class="landing-intro">
                     <header class="landing-hero">
-                        <p class="hero-kicker">
-                            <svg
-                                aria-hidden="true"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <path d="m13 2-9 12h7l-1 8 10-13h-7z"></path>
-                            </svg>
-                            更快下载 · 更稳访问 · 官方同步
-                        </p>
                         <h1 id="landing-title">Betaflight <em>中国镜像站</em></h1>
                         <p class="hero-subtitle">为穿越机玩家提供更稳定、更快速的资源与交流平台</p>
                     </header>
@@ -328,10 +330,31 @@ export default defineComponent({
     margin: 0 auto;
     padding: 30px 38px 22px;
 }
+.landing-page .landing-topline {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
 .landing-page .landing-version-picker {
-    position: absolute;
-    top: 28px;
-    left: 38px;
+    grid-column: 1;
+    justify-self: start;
+    width: fit-content;
+}
+.landing-page .landing-topline .hero-kicker {
+    grid-column: 2;
+    justify-self: center;
+}
+@media (max-width: 767px) {
+    .landing-page .landing-topline {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .landing-page .landing-topline .hero-kicker {
+        align-self: center;
+    }
 }
 .landing-page .landing-intro {
     display: grid;
@@ -774,11 +797,6 @@ export default defineComponent({
     .landing-page .landing-shell {
         padding: 28px;
     }
-    .landing-page .landing-version-picker {
-        position: static;
-        width: fit-content;
-        margin: 0 0 14px;
-    }
     .landing-page .landing-intro {
         display: flex;
         flex-direction: column;
@@ -823,7 +841,7 @@ export default defineComponent({
     .landing-page .landing-shell {
         padding: 20px 12px 16px;
     }
-    .landing-page .landing-version-picker {
+    .landing-page .landing-topline {
         margin-bottom: 12px;
     }
     .landing-page .landing-sponsor img {

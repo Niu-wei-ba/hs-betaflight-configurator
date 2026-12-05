@@ -6,7 +6,6 @@ const versions = [
     { path: "2025.12.2", label: "2025.12.2" },
 ];
 
-const pickerId = "version-picker-link";
 const channel = globalThis.location?.pathname.match(/^\/v\/([^/]+)(?:\/|$)/)?.[1];
 export const hasHostedVersionPicker = Boolean(
     import.meta.env.VITE_VERSION_PORTAL_URL && versions.some(({ path }) => path === channel),
@@ -20,20 +19,11 @@ function rememberVersion(path: string) {
     }
 }
 
-function createVersionPicker(): HTMLDetailsElement {
-    const picker = document.createElement("details");
-    picker.id = pickerId;
-    picker.className = "hosted-version-picker";
-
-    const trigger = document.createElement("summary");
-    trigger.textContent = "切换版本";
-    picker.append(trigger);
-
+function createVersionList(): HTMLUListElement {
     const supportsNewerVersions = Boolean(
         window.Proxy && window.AbortController && window.URLSearchParams && window.CSS?.supports("display", "grid"),
     );
     const list = document.createElement("ul");
-    list.setAttribute("aria-label", "地面站版本");
     for (const version of versions) {
         const item = document.createElement("li");
         const current = version.path === channel;
@@ -46,6 +36,7 @@ function createVersionPicker(): HTMLDetailsElement {
             label.setAttribute("aria-current", "page");
         } else {
             label.setAttribute("aria-disabled", "true");
+            label.setAttribute("aria-label", `${version.label}，需更新浏览器`);
         }
         const name = document.createElement("span");
         name.textContent = version.label;
@@ -55,41 +46,58 @@ function createVersionPicker(): HTMLDetailsElement {
             badge.className = "hosted-version-picker__current";
             badge.textContent = "当前";
             label.append(badge);
-        } else if (unavailable) {
-            label.setAttribute("aria-label", `${version.label}，需更新浏览器`);
         }
         item.append(label);
         list.append(item);
     }
-    picker.append(list);
+    return list;
+}
 
-    picker.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && picker.open) {
-            picker.open = false;
+function createVersionPicker() {
+    const element = document.createElement("div");
+    element.className = "hosted-version-switcher";
+
+    const inlinePicker = document.createElement("nav");
+    inlinePicker.className = "hosted-version-picker__inline";
+    inlinePicker.setAttribute("aria-label", "地面站版本");
+    inlinePicker.append(createVersionList());
+
+    const dropdown = document.createElement("details");
+    dropdown.id = "version-picker-link";
+    dropdown.className = "hosted-version-picker";
+    const trigger = document.createElement("summary");
+    trigger.textContent = "切换版本";
+    const menu = createVersionList();
+    menu.setAttribute("aria-label", "地面站版本");
+    dropdown.append(trigger, menu);
+    dropdown.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && dropdown.open) {
+            dropdown.open = false;
             trigger.focus();
         }
     });
-    picker.addEventListener("focusout", (event) => {
-        if (event.relatedTarget instanceof Node && !picker.contains(event.relatedTarget)) {
-            picker.open = false;
+    dropdown.addEventListener("focusout", (event) => {
+        if (event.relatedTarget instanceof Node && !dropdown.contains(event.relatedTarget)) {
+            dropdown.open = false;
         }
     });
-
-    return picker;
+    element.append(inlinePicker, dropdown);
+    return { element, dropdown };
 }
 
-let activePicker: HTMLDetailsElement | undefined;
+let activePicker: ReturnType<typeof createVersionPicker> | undefined;
 
 function closeOnOutsideClick(event: MouseEvent) {
-    if (activePicker?.open && event.target instanceof Node && !activePicker.contains(event.target)) {
-        activePicker.open = false;
+    const dropdown = activePicker?.dropdown;
+    if (dropdown?.open && event.target instanceof Node && !dropdown.contains(event.target)) {
+        dropdown.open = false;
     }
 }
 
 export function placeVersionPicker(host: unknown) {
     if (!(host instanceof HTMLElement)) {
         document.removeEventListener("click", closeOnOutsideClick);
-        activePicker?.remove();
+        activePicker?.element.remove();
         activePicker = undefined;
         return;
     }
@@ -98,7 +106,7 @@ export function placeVersionPicker(host: unknown) {
         activePicker = createVersionPicker();
         document.addEventListener("click", closeOnOutsideClick);
     }
-    if (activePicker.parentElement !== host) {
-        host.append(activePicker);
+    if (activePicker.element.parentElement !== host) {
+        host.append(activePicker.element);
     }
 }
