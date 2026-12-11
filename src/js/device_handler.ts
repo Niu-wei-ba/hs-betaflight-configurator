@@ -25,6 +25,8 @@ import { serial } from "./serial";
 import { getConnectionState } from "./connection_state";
 import defaultDfu, { UsbDfuProtocol } from "./protocols/usbdfu";
 import CapacitorDfuTransport from "./protocols/CapacitorDfuTransport";
+import TauriDfuTransport from "./protocols/TauriDfuTransport";
+import { isFlightControllerUsbDevice } from "./protocols/devices";
 import { isExpertModeEnabled } from "./utils/isExpertModeEnabled";
 import { reactive } from "vue";
 import {
@@ -35,6 +37,7 @@ import {
     isAndroid,
     isNetworkOnlyBrowser,
     isTauri,
+    usesNativeDfu,
 } from "./utils/checkCompatibility";
 
 const DEFAULT_PORT = "noselection";
@@ -47,11 +50,15 @@ const DEFAULT_NETWORK_TARGET = "ws://127.0.0.1:6761";
 const networkOnly = isNetworkOnlyBrowser();
 
 // Create the platform-appropriate DFU protocol instance.
-// On Android, use the native Capacitor transport. On desktop, use the default
-// WEBUSBDFU singleton (WebUSB).
+// On Android, use the native Capacitor transport. In the Tauri app on Linux and
+// macOS, whose webviews have no WebUSB, use the native Tauri transport. Everywhere
+// else, use the default WEBUSBDFU singleton (WebUSB).
 function createDfuProtocol() {
     if (isAndroid()) {
         return new UsbDfuProtocol(new CapacitorDfuTransport());
+    }
+    if (usesNativeDfu()) {
+        return new UsbDfuProtocol(new TauriDfuTransport());
     }
     return defaultDfu;
 }
@@ -85,11 +92,26 @@ function deviceTypeForPath(path: string): DeviceType {
     return "serial";
 }
 
-// Names of the USB-serial bridges and MCUs a flight controller usually enumerates as.
+// Names a flight controller shows up under where the port carries no USB ids to check, such as
+// a Bluetooth module, which has its own name.
 const DEVICE_FILTER = ["AT32", "CP210", "SPR", "STM"];
 
+// Transports mark a port without USB ids differently: undefined (Tauri), "unknown" (Bluetooth)
+// or 0 (TCP, WebSocket, Capacitor BLE).
+function hasUsbIds(device: PortDevice): boolean {
+    return typeof device.vendorId === "number" && device.vendorId !== 0;
+}
+
+/** Whether a port is recognisably a flight controller: by its USB ids, or by name where it has none. */
+function isRecognisedDevice(device: PortDevice): boolean {
+    if (hasUsbIds(device)) {
+        return isFlightControllerUsbDevice(device.vendorId, device.productId);
+    }
+    return DEVICE_FILTER.some((filter) => device.displayName.includes(filter));
+}
+
 function firstRecognisedPath(ports: PortDevice[]): string | undefined {
-    return ports.find((device) => DEVICE_FILTER.some((filter) => device.displayName.includes(filter)))?.path;
+    return ports.find(isRecognisedDevice)?.path;
 }
 
 // The serial facade and the DFU protocol announce devices as CustomEvents carrying the device.
@@ -367,6 +389,18 @@ class DeviceHandler {
         }
 
         return devices.find((device) => device.vendorId === target.vendorId && device.productId === target.productId);
+    }
+
+    /**
+     * Whether a path is one of the listed serial ports. Asked of the list rather than read
+     * from the path: each serial transport names its ports its own way (Web Serial
+     * "serial_N", Capacitor "capacitor-...", Tauri the OS path such as "/dev/ttyACM0" or
+     * "COM8"), and a prefix check misses the ones it does not know.
+     * @param path - a device path
+     * @returns true when the serial list holds this path
+     */
+    isSerialDevicePath(path: string | null | undefined): boolean {
+        return !!path && this.currentSerialPorts.some((device) => device.path === path);
     }
 
     /**

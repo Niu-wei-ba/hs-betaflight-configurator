@@ -11,8 +11,8 @@
             <USwitch v-model="state.expertMode" @change="onExpertModeChange" />
         </SettingRow>
         <SettingRow
-            :label="$t('firmwareFlasherShowReleaseOptions')"
-            :help="$t('firmwareFlasherShowReleaseOptionsDescription')"
+            :label="getReleaseLabel('firmwareFlasherShowReleaseOptions', $t)"
+            :help="getReleaseLabel('firmwareFlasherShowReleaseOptionsDescription', $t)"
             fullWidth
         >
             <USwitch v-model="state.showDevelopmentReleases" @change="onShowDevelopmentReleasesChange" />
@@ -263,6 +263,7 @@ import UiBox from "@/components/elements/UiBox.vue";
 import SettingRow from "@/components/elements/SettingRow.vue";
 import SettingColumn from "@/components/elements/SettingColumn.vue";
 import type { PropType } from "vue";
+import { getReleaseLabel } from "./flasherLabels";
 import { injectBoardSelection, injectFlasherState, type BuildOption, type CommitOption } from "./flasherState";
 
 const state = injectFlasherState();
