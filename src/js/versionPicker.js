@@ -1,7 +1,7 @@
 import "../css/version-picker.css";
 
 const versions = [
-    { path: "2026.12.1", label: "2026.12.1" },
+    { path: "2026.12.1", label: "2026.12.2" },
     { path: "2026.6.1", label: "2026.6.2" },
     { path: "2025.12.2", label: "2025.12.2" },
 ];
