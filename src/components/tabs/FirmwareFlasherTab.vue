@@ -169,6 +169,12 @@ import SponsorTile from "../sponsor/SponsorTile.vue";
 import FlasherBoardBuildTab from "./firmware-flasher/FlasherBoardBuildTab.vue";
 import FlasherFlashTab from "./firmware-flasher/FlasherFlashTab.vue";
 import {
+    getGeneralBuildOptionLabel,
+    getProtocolLabel,
+    getReleaseLabel,
+    type ReleaseLabelKey,
+} from "./firmware-flasher/flasherLabels";
+import {
     BOARD_SELECTION,
     FLASHER_STATE,
     createFlasherState,
@@ -540,18 +546,18 @@ export default defineComponent({
                 state.telemetryProtocolOptions = options.map((option) => ({
                     ...option,
                     value: normalizeSelectValue(option.value),
-                    label: option.name,
+                    label: getProtocolLabel(option),
                 }));
             } else if (optionKey === "osdProtocols") {
                 state.osdProtocolOptions = options.map((option) => ({
                     ...option,
                     value: normalizeSelectValue(option.value),
-                    label: option.name,
+                    label: getProtocolLabel(option),
                 }));
             } else if (optionKey === "options") {
                 state.optionsListOptions = options.map((option) => ({
                     ...option,
-                    label: option.name,
+                    label: getGeneralBuildOptionLabel(option),
                 }));
             } else if (optionKey === "motorProtocols") {
                 state.motorProtocolOptions = options.map((option) => ({
@@ -716,7 +722,7 @@ export default defineComponent({
         };
 
         // Build types configuration
-        const buildTypes: { tag: string }[] = [
+        const buildTypes: { tag: ReleaseLabelKey }[] = [
             {
                 tag: "firmwareFlasherOptionLabelShowReleases",
             },
@@ -728,14 +734,14 @@ export default defineComponent({
             },
         ];
 
-        const buildTypesToShow = reactive<{ tag: string }[]>([]);
+        const buildTypesToShow = reactive<{ tag: ReleaseLabelKey }[]>([]);
 
         const buildBuildTypeOptionsList = () => {
             // Update state with build type options
             // Every build type has a tag; the old `title` fallback had no source.
             state.buildTypeOptions = buildTypesToShow.map(({ tag }, index) => ({
                 value: index,
-                label: $t(tag),
+                label: getReleaseLabel(tag, $t),
             }));
         };
 

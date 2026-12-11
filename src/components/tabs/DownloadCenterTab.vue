@@ -97,30 +97,30 @@ const platformIcons: Record<Platform, string> = {
 
 const releases: Release[] = [
     {
-        version: "2026.12.1",
+        version: "2026.12.2",
         description: "官方原版安装包",
         platforms: [
             {
                 platform: "windows",
-                installers: [{ label: "x64", file: "betaflight-2026.12.1-x64-setup.exe" }],
+                installers: [{ label: "x64", file: "betaflight-2026.12.2-x64-setup.exe" }],
             },
             {
                 platform: "macos",
                 installers: [
-                    { label: "Apple Silicon", file: "betaflight-2026.12.1-aarch64.dmg" },
-                    { label: "Intel", file: "betaflight-2026.12.1-x64.dmg" },
+                    { label: "Apple Silicon", file: "betaflight-2026.12.2-aarch64.dmg" },
+                    { label: "Intel", file: "betaflight-2026.12.2-x64.dmg" },
                 ],
             },
             {
                 platform: "android",
-                installers: [{ label: "APK", file: "betaflight-app-2026.12.1.apk" }],
+                installers: [{ label: "APK", file: "betaflight-app-2026.12.2.apk" }],
             },
             {
                 platform: "linux",
                 installers: [
-                    { label: "AppImage · x64", file: "betaflight-2026.12.1-amd64.AppImage" },
-                    { label: "DEB · x64", file: "betaflight-2026.12.1-amd64.deb" },
-                    { label: "RPM · x64", file: "betaflight-2026.12.1-1.x86_64.rpm" },
+                    { label: "AppImage · x64", file: "betaflight-2026.12.2-amd64.AppImage" },
+                    { label: "DEB · x64", file: "betaflight-2026.12.2-amd64.deb" },
+                    { label: "RPM · x64", file: "betaflight-2026.12.2-1.x86_64.rpm" },
                 ],
             },
         ],
