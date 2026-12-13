@@ -3,17 +3,6 @@
         <div class="content_wrapper">
             <div class="tab_title">{{ $t("tabFirmwareFlasher") }}</div>
             <WikiButton docUrl="firmware_flasher" />
-            <div
-                class="mb-3 flex items-start gap-2 rounded-md border border-(--warning-transparent-4) bg-(--warning-transparent-1) px-3 py-2 text-sm leading-5"
-                role="status"
-                lang="zh-CN"
-            >
-                <UIcon name="i-lucide-triangle-alert" class="size-5 shrink-0 text-(--warning-700)" aria-hidden="true" />
-                <span class="flex flex-wrap gap-x-1">
-                    <strong>固件服务出现网络波动，正在紧急修复。</strong>
-                    <span>若在线构建或下载失败，请稍后重试。</span>
-                </span>
-            </div>
 
             <!-- Sub-tab navigation -->
             <SubtabNav :items="subtabItems" v-model="activeFlasherStep" />
