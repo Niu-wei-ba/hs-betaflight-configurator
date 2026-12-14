@@ -25,6 +25,7 @@ import { zipSync } from "fflate";
 import { apply, plan, restore, type Backup, type Status } from "@/js/edgetx/changes";
 import { Card, checkPath, key, Imported, type Data, type Disk } from "@/js/edgetx/filesystem";
 import { background, scan, screenOf, color, wavInfo } from "@/js/edgetx/profiles";
+import { backupFiles, readBackup } from "@/js/edgetx/backup";
 import { encode, track } from "@/js/edgetx/audio";
 import { unpack, packageGroups } from "@/js/edgetx/archive";
 
@@ -70,6 +71,15 @@ describe("card transactions", () => {
         expect(await (fs.get("radio/radio.yml") as Blob).text()).toBe("old");
         expect(fs.get("images")).toBeNull();
         expect(fs.get("images/new.png")).toBeNull();
+    });
+    it("round trips a portable backup including additions and detects corrupted originals", async () => {
+        const { disk, backups, log } = drive();
+        await apply(disk, await plan(disk, updates), vi.fn(), log);
+        const files = backupFiles(backups[0]);
+        const restored = await readBackup(files);
+        expect(await restore(disk, restored!)).toContainEqual({ path: "IMAGES/new.png", data: null });
+        files[0].data = bytes("broken");
+        await expect(readBackup(files)).rejects.toThrow();
     });
     it("prevents partial writes when another app changes a later file", async () => {
         const { disk, log, fs } = drive(),

@@ -657,7 +657,7 @@ body[data-theme="contrast"] {
         & .etx-radio {
             display: none;
         }
-        & .etx-footer {
+        & .etx-footer:not(:has(.etx-notice, .etx-error)) {
             position: static;
         }
     }

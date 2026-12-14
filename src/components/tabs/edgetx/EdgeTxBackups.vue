@@ -32,11 +32,14 @@
             <EdgeTxPick label="从备份 ZIP 恢复" accept=".zip" @pick="restoreZip" />
         </div>
         <p>
-            恢复 ZIP 会合并到当前授权目录，同名文件在清单中确认。不会删除备份中没有的文件。超过 512 MB
+            普通目录 ZIP 会合并到当前授权目录，同名文件在清单中确认。不会移除记录中没有的文件。超过 512 MB
             的备份请先解压，再通过文件管理分批导入。
         </p>
-        <h3>自动修改备份</h3>
-        <p>备份只保存在本浏览器。清理站点数据会删除记录，请及时导出。恢复操作会撤销本次新增并还原原文件。</p>
+        <h3>写入前备份</h3>
+        <p>
+            每次写入前自行选择电脑上的文件夹保存 ZIP。下方列出本次会话与旧版记录，重新打开后可从 ZIP
+            恢复。写入前备份能撤销新增文件并还原原文件。
+        </p>
         <p v-if="!r.backups.length">暂无备份</p>
         <div v-for="b in r.backups" :key="b.id" class="etx-panel etx-stack">
             <strong>{{ new Date(b.time).toLocaleString() }} · {{ b.name }} · {{ b.items.length }} 项</strong>
@@ -46,7 +49,7 @@
                 <UButton variant="outline" :disabled="!b.items.some((e) => e.original !== null)" @click="save(b)"
                     >导出原文件</UButton
                 >
-                <UButton variant="ghost" color="error" @click="r.erase(b.id)">删除备份</UButton>
+                <UButton variant="ghost" color="error" @click="r.erase(b.id)">移除记录</UButton>
             </div>
             <details>
                 <summary>逐项查看</summary>
@@ -66,6 +69,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRadio } from "@/stores/edgetx/device";
+import { readBackup } from "@/js/edgetx/backup";
+import { restore } from "@/js/edgetx/changes";
 import { exportZip, unpack } from "@/js/edgetx/archive";
 import { parent } from "@/js/edgetx/filesystem";
 import type { Backup } from "@/js/edgetx/changes";
@@ -86,7 +91,9 @@ function restoreZip(files: File[]) {
     void r.run("校验 ZIP…", async () => {
         if (!r.live) throw Error("请先授权目标目录");
         const items = await unpack(files[0], true);
-        await r.stage(items.filter((e) => e.path !== r.scope));
+        const backup = await readBackup(items);
+        if (backup && !confirm(`确认将 ${backup.name} 的备份恢复到 ${r.disk.name}？这会撤销本次新增的文件。`)) return;
+        await r.stage(backup ? await restore(r.disk, backup) : items.filter((e) => e.path !== r.scope));
         r.review = r.modified;
     });
 }

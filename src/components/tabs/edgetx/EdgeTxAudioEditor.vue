@@ -266,6 +266,7 @@ function batch(files: File[]) {
         if (!r.language) throw Error("请先选择语言");
         const edits: Edit[] = [];
         for (const file of files) {
+            r.progress("批量转码", edits.length, files.length);
             const stem = file.name.replace(/\.[^.]+$/, "");
             const system = groups.slice(1, 3).includes(group.value);
             const path = base.value + (system ? `SYSTEM/${stem}.wav` : track(stem));

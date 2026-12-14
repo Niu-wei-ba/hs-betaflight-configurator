@@ -115,6 +115,16 @@ export class Card implements Disk {
         this.name = root.name;
         this.scope = full ? "" : (scopes.find((s) => key(s) === key(this.name)) ?? "");
     }
+    async backupTarget() {
+        const choose = window as Window & {
+            showDirectoryPicker?: (o: { mode: "readwrite"; id: string }) => Promise<FileSystemDirectoryHandle>;
+        };
+        if (!choose.showDirectoryPicker) throw Error("当前浏览器无法选择备份目录，请导出修改 ZIP");
+        const dir = await choose.showDirectoryPicker({ mode: "readwrite", id: "edgetx-backups" });
+        if ((await this.root.resolve(dir)) !== null) throw Error("请将备份保存到授权目录之外的电脑文件夹");
+        const name = `EdgeTX-${new Date().toISOString().replace(/[:.]/g, "-")}-${crypto.randomUUID().slice(0, 8)}.zip`;
+        return { label: `${dir.name}/${name}`, create: () => dir.getFileHandle(name, { create: true }) };
+    }
     async permission() {
         if ((await this.root.requestPermission({ mode: "readwrite" })) !== "granted")
             throw Error("未获得写入权限，可导出 ZIP。");

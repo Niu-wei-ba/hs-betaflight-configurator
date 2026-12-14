@@ -27,7 +27,12 @@ export type Backup = { id: string; name: string; scope: string; time: number; it
 export type Status = { id: string; done: number; state: "writing" | "complete" | "stopped"; error?: string };
 export const sensitive = (p: string) =>
     /^(RADIO|MODELS|FIRMWARE|SCRIPTS|WIDGETS)(\/|$)|^edgetx\.sdcard\.version$/i.test(p);
-export async function plan(disk: Disk, edits: Edit[], existing: Change[] = []) {
+export async function plan(
+    disk: Disk,
+    edits: Edit[],
+    existing: Change[] = [],
+    report?: (title: string, i: number, total: number) => void,
+) {
     const changes = new Map(existing.map((e) => [key(e.path), e]));
     const explicit = new Set<string>();
     async function add(edit: Edit, implicit = false) {
@@ -51,7 +56,10 @@ export async function plan(disk: Disk, edits: Edit[], existing: Change[] = []) {
             after = await hash(data);
         if (before !== after) changes.set(id, { path, data, before, after, bytes: old instanceof Blob ? old.size : 0 });
     }
-    for (const edit of edits) await add(edit);
+    for (const [i, edit] of edits.entries()) {
+        report?.("比对文件", i, edits.length);
+        await add(edit);
+    }
     const list = [...changes.values()];
     for (const e of list) {
         for (let d = parent(e.path); d; d = parent(d)) {
@@ -95,29 +103,23 @@ export async function forget(id: string) {
     await request("backups", (s) => s.delete(id), true);
     await request("progress", (s) => s.delete(id), true);
 }
-export const journal = {
-    async save(b: Backup) {
-        await request("backups", (s) => s.add(b), true);
-        const copy = await request<Backup>("backups", (s) => s.get(b.id));
-        if (copy.items.length !== b.items.length) throw Error("备份数量异常");
-        for (const [i, item] of copy.items.entries())
-            if (item.path !== b.items[i].path || (await hash(item.original)) !== b.items[i].before)
-                throw Error(`备份校验失败 ${item.path}`);
-    },
-    async record(p: Status) {
-        await request("progress", (s) => s.put(p), true);
-    },
-};
+export interface Journal {
+    save(b: Backup): Promise<void>;
+    record(p: Status): Promise<void>;
+}
 async function check(disk: Disk, c: Change) {
     const value = await disk.read(c.path);
     if ((await hash(value)) !== c.before) throw Error(`原文件已发生变化，请重新扫描 ${c.path}`);
     return value;
 }
-export async function apply(disk: Disk, items: Change[], report: (s: string) => void, log = journal) {
+export async function apply(disk: Disk, items: Change[], report: (s: string, progress?: number) => void, log: Journal) {
     const id = crypto.randomUUID();
     const snapshots: Snapshot[] = [];
     for (const c of items) {
-        report(`备份 ${c.path}`);
+        report(
+            `读取原文件 ${snapshots.length + 1} / ${items.length} · ${c.path}`,
+            (snapshots.length / items.length) * 25,
+        );
         const old = await check(disk, c);
         // Files returned by a handle become unreadable when the underlying file changes.
         const original = old instanceof Blob ? new Blob([await old.arrayBuffer()]) : old;
@@ -128,11 +130,12 @@ export async function apply(disk: Disk, items: Change[], report: (s: string) => 
     try {
         await log.record({ id, done, state: "writing" });
         for (const c of items) {
-            report(`写入 ${done + 1} / ${items.length} · ${c.path}`);
+            report(`写入 ${done + 1} / ${items.length} · ${c.path}`, 50 + (50 * done) / items.length);
             await check(disk, c);
             await disk.put(c.path, c.data);
             if ((await hash(await disk.read(c.path))) !== c.after) throw Error(`回读校验失败 ${c.path}`);
             done++;
+            report(`回读校验通过 ${done} / ${items.length}`, 50 + (50 * done) / items.length);
             await log.record({ id, done, state: done === items.length ? "complete" : "writing" });
         }
     } catch (e) {

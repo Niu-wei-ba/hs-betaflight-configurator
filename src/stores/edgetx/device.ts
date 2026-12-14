@@ -20,6 +20,7 @@
  */
 
 import { computed, ref, shallowRef } from "vue";
+import { saveBackup } from "@/js/edgetx/backup";
 import { defineStore } from "pinia";
 import {
     Card,
@@ -54,6 +55,9 @@ export const useRadio = defineStore("edgetx", () => {
     const disk = shallowRef<Disk>(new Imported());
     const info = shallowRef<Awaited<ReturnType<typeof scan>>>();
     const changes = shallowRef<Change[]>([]);
+    const percent = ref<number>();
+    const recent: Backup[] = [];
+    const records = new Map<string, Status>();
     const backups = shallowRef<Backup[]>([]);
     const statuses = ref<Status[]>([]);
     const packages = shallowRef(new Map<string, Edit[]>());
@@ -82,13 +86,17 @@ export const useRadio = defineStore("edgetx", () => {
     async function run(label: string, fn: () => Promise<void>) {
         if (busy.value) return;
         const id = session;
+        percent.value = undefined;
         busy.value = label;
         error.value = "";
         message.value = "";
         try {
             await fn();
+            if (id === session && !error.value && !message.value)
+                message.value = `${label.replace(/…+$/, "")} · 已完成`;
         } catch (e) {
-            if (id === session && (e as Error).name !== "AbortError") error.value = (e as Error).message || String(e);
+            if (id === session && (e as Error).name === "AbortError") message.value = "已取消操作";
+            else if (id === session) error.value = (e as Error).message || String(e);
         } finally {
             if (session === id) busy.value = "";
         }
@@ -115,9 +123,13 @@ export const useRadio = defineStore("edgetx", () => {
         imageKind.value = "壁纸";
         review.value = false;
     }
+    function progress(title: string, i: number, total: number) {
+        busy.value = `${title} ${i} / ${total}`;
+        percent.value = (100 * i) / total;
+    }
     async function refresh() {
         const target = disk.value;
-        const result = await scan(target);
+        const result = await scan(target, progress);
         if (target !== disk.value) return;
         info.value = result;
         language.value =
@@ -134,10 +146,11 @@ export const useRadio = defineStore("edgetx", () => {
         const id = session;
         void run("正在扫描资源…", async () => {
             const next = await load();
-            const result = await scan(next);
+            const result = await scan(next, progress);
             if (id !== session) return;
             reset();
             disk.value = next;
+            message.value = `扫描完成 · ${next.name}`;
             info.value = result;
             path.value = next.scope;
             language.value = result.language || (result.languages.length === 1 ? result.languages[0] : "");
@@ -173,7 +186,7 @@ export const useRadio = defineStore("edgetx", () => {
     }
     async function stage(edits: Edit[]) {
         const target = disk.value;
-        const next = await plan(target, edits, changes.value);
+        const next = await plan(target, edits, changes.value, progress);
         if (target !== disk.value) return;
         message.value = next.length === changes.value.length ? "没有内容差异" : "已加入待修改清单，尚未写入。";
         changes.value = next;
@@ -182,33 +195,51 @@ export const useRadio = defineStore("edgetx", () => {
         return run("检查文件…", () => stage(edits));
     }
     async function loadBackups() {
-        backups.value = (await historyList()).sort((a, b) => b.time - a.time);
-        statuses.value = await progressList();
+        backups.value = [...recent, ...(await historyList().catch(() => []))].sort((a, b) => b.time - a.time);
+        statuses.value = [...records.values(), ...(await progressList().catch(() => []))];
     }
     async function commit() {
         if (!modified.value || !(disk.value instanceof Card)) return;
         const card = disk.value;
         const conn = useConnectionStore();
         if (conn.connectLock || conn.connectionValid) throw Error("请先断开飞控");
+        let started = false;
         conn.connectLock = true;
         try {
+            const target = await card.backupTarget();
+            busy.value = "正在检查 SD 卡写入权限…";
             await card.permission();
             if (!navigator.locks) throw Error("此环境不支持独占写入，请导出 ZIP");
             await navigator.locks.request("edgetx-write", { ifAvailable: true }, async (lock) => {
                 if (!lock) throw Error("其他窗口正在写入");
-                await apply(card, changes.value, (s) => {
+                const report = (s: string, n?: number) => {
                     busy.value = s;
+                    percent.value = n;
+                };
+                await apply(card, changes.value, report, {
+                    async save(b) {
+                        await saveBackup(b, await target.create(), report);
+                        started = true;
+                        recent.unshift({ ...b, name: `${b.name} · ${target.label}` });
+                    },
+                    async record(state) {
+                        records.set(state.id, state);
+                    },
                 });
                 changes.value = [];
-                message.value = "写入与回读校验完成。请安全弹出磁盘，再在遥控器上重载资源或选择新主题。";
+                message.value = `备份已保存至 ${target.label}。写入与回读校验完成。请安全弹出磁盘，再在遥控器上重载资源或选择新主题。`;
             });
         } finally {
             conn.connectLock = false;
             review.value = false;
-            await loadBackups().catch(() => {});
-            await refresh().catch(() => {
-                message.value = "请重新授权目录并检查备份记录。";
-            });
+            if (started) {
+                await loadBackups().catch(() => {});
+                busy.value = "正在重新扫描 SD 卡…";
+                percent.value = undefined;
+                await refresh().catch(() => {
+                    message.value = "请重新授权目录并检查备份记录。";
+                });
+            }
         }
     }
     function recover(b: Backup, only?: string) {
@@ -234,9 +265,13 @@ export const useRadio = defineStore("edgetx", () => {
         else error.value = "没有此文件的修改前备份";
     }
     function erase(id: string) {
-        if (confirm("永久删除此浏览器中的该次备份？"))
+        if (confirm("移除此记录及浏览器中的旧副本？电脑上的 ZIP 会保留。"))
             void run("删除备份…", async () => {
-                await forget(id);
+                const i = recent.findIndex((b) => b.id === id);
+                if (i >= 0) {
+                    recent.splice(i, 1);
+                    records.delete(id);
+                } else await forget(id);
                 await loadBackups();
             });
     }
@@ -316,6 +351,8 @@ export const useRadio = defineStore("edgetx", () => {
         path,
         message,
         error,
+        progress,
+        percent,
         busy,
         review,
         live,

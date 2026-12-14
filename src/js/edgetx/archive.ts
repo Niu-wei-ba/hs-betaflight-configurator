@@ -110,11 +110,16 @@ export async function packageGroups(edits: Edit[]) {
             throw Error(`缺少 theme.yml ${name}`);
     return groups;
 }
-export async function exportZip(name: string, source: () => Promise<Edit[]>, stream = false) {
+export async function exportZip(
+    name: string,
+    source: () => Promise<Edit[]>,
+    stream = false,
+    destination?: FileSystemFileHandle,
+) {
     const pick = (
         window as Window & { showSaveFilePicker?: (o: { suggestedName: string }) => Promise<FileSystemFileHandle> }
     ).showSaveFilePicker;
-    const handle = stream && pick ? await pick.call(window, { suggestedName: name }) : null;
+    const handle = destination ?? (stream && pick ? await pick.call(window, { suggestedName: name }) : null);
     const entries = (await source()).filter((e) => e.data !== null);
     if (!entries.length) throw Error("没有可导出的文件");
     const total = entries.reduce((n, e) => n + (e.data instanceof Blob ? e.data.size : 0), 0);

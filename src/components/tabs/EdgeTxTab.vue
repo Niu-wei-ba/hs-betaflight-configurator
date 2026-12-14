@@ -38,7 +38,7 @@
                 </p>
                 <p>
                     3.
-                    编辑或安装资源，核对清单，点击「备份并应用」。等待回读完成后安全弹出磁盘，再重启或在遥控器中选择新主题及语音语言。
+                    编辑或安装资源，核对清单，点击「选择备份位置并应用」。等待回读完成后安全弹出磁盘，再重启或在遥控器中选择新主题及语音语言。
                 </p>
                 <p>4. 使用前建议先导出完整备份。没有写权限时导出新增和替换文件，再按目录复制。删除操作需手动完成。</p>
             </div>
@@ -136,7 +136,7 @@
             </fieldset>
             <div class="etx-footer">
                 <p v-if="r.error" role="alert" class="etx-error">{{ r.error }}</p>
-                <p v-if="r.busy || r.message" role="status">{{ r.busy || r.message }}</p>
+                <EdgeTxProgress v-if="!r.review && !r.packages.size" />
                 <div class="etx-row">
                     <strong>待修改 {{ r.changes.length }} 项</strong
                     ><span>写入 {{ sizeLabel(bytes) }} · 备份 {{ sizeLabel(original) }}</span>
@@ -160,6 +160,13 @@
                             >{{ r.disk.name }} · {{ r.changes.length }} 项 · 写入 {{ sizeLabel(bytes) }} · 备份
                             {{ sizeLabel(original) }}</strong
                         >
+                        <UAlert
+                            v-if="r.live && !r.busy"
+                            color="warning"
+                            icon="i-lucide-hard-drive"
+                            title="写入前，请选择电脑上的备份文件夹"
+                            description="请勿选遥控器 SD 卡。备份 ZIP 保存并校验成功后才会写入。取消选择不会写卡。"
+                        />
                         <p v-if="!r.live">当前为导出模式。仅导出新增、替换文件，删除请在电脑上手动处理。</p>
                         <p v-if="!r.info?.known && r.live" class="etx-error">
                             未确认完整 EdgeTX 目录，请核实目标磁盘。
@@ -194,7 +201,7 @@
                             已核对以下重要路径并确认操作，建议先导出完整备份。{{ protectedPaths.join("、") }}</label
                         >
                         <p v-if="r.error" role="alert" class="etx-error">{{ r.error }}</p>
-                        <p v-if="r.busy">{{ r.busy }}</p>
+                        <EdgeTxProgress />
                         <div class="etx-row">
                             <UButton :disabled="!!r.busy" color="neutral" variant="outline" @click="r.review = false"
                                 >返回</UButton
@@ -202,8 +209,8 @@
                             <UButton
                                 v-if="r.live"
                                 :disabled="!!r.busy || !r.modified || (!!protectedPaths.length && !ack)"
-                                @click="r.run('申请写入权限…', r.commit)"
-                                >备份并应用</UButton
+                                @click="r.run('请选择电脑上的备份文件夹…', r.commit)"
+                                >选择备份位置并应用</UButton
                             >
                             <UButton
                                 v-else
@@ -245,7 +252,8 @@
                                 >
                             </label>
                         </div>
-                        <p v-if="r.error" role="alert">{{ r.error }}</p>
+                        <EdgeTxProgress />
+                        <p v-if="r.error" role="alert" class="etx-error">{{ r.error }}</p>
                         <div class="etx-row">
                             <UButton
                                 variant="outline"
@@ -267,6 +275,7 @@
 </template>
 <script setup lang="ts">
 import { computed, ref, watch, onUnmounted, onMounted, defineAsyncComponent } from "vue";
+import EdgeTxProgress from "./edgetx/EdgeTxProgress.vue";
 import BaseTab from "./BaseTab.vue";
 import EdgeTxOverview from "./edgetx/EdgeTxOverview.vue";
 import { isPwaContext } from "@/js/utils/checkCompatibility";

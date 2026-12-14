@@ -132,7 +132,7 @@ export async function themeInfo(disk: Disk, folder: string, entries: Entry[]): P
 }
 export const releaseOK = (v: string) => /^2\.(10|11|12)(\.\d+)?$/.test(v);
 export const resources = ["SOUNDS", "IMAGES", "THEMES"];
-export async function scan(disk: Disk) {
+export async function scan(disk: Disk, report?: (title: string, i: number, total: number) => void) {
     const root = disk.scope ? [{ path: disk.scope, dir: true, size: 0 }] : await disk.list("");
     const find = (p: string) => root.find((f) => key(f.path) === key(p));
     const entries = [...root];
@@ -192,7 +192,8 @@ export async function scan(disk: Disk) {
         if (color(size) && /\/(background|splash|shutdown)\.png$/i.test(e.path)) sizes.add(size);
     }
     const audio = entries.filter((e) => !e.dir && /^SOUNDS\/.*\.wav$/i.test(e.path));
-    for (let i = 0; i < audio.length; i += 10)
+    for (let i = 0; i < audio.length; i += 10) {
+        report?.("检查语音", i, audio.length);
         await Promise.all(
             audio.slice(i, i + 10).map(async (e) => {
                 const f = await disk.read(e.path);
@@ -200,6 +201,7 @@ export async function scan(disk: Disk) {
                     warnings.push(`音频格式异常 ${e.path}`);
             }),
         );
+    }
     for (const l of languages)
         if (!audio.some((e) => key(e.path) === key(join(`SOUNDS/${l}`, "SYSTEM/hello.wav"))))
             warnings.push(`${l} 缺少开机语音`);
