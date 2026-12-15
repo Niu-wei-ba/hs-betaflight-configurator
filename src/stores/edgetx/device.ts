@@ -23,6 +23,7 @@ import { computed, ref, shallowRef } from "vue";
 import { saveBackup } from "@/js/edgetx/backup";
 import { defineStore } from "pinia";
 import {
+    isAudioPath,
     Card,
     Imported,
     picker,
@@ -332,6 +333,7 @@ export const useRadio = defineStore("edgetx", () => {
     async function manage(paths: string[], mode: "删除" | "复制" | "移动" | "重命名", target = "") {
         const edits: Edit[] = [];
         for (const p of paths) {
+            if (mode === "重命名" && isAudioPath(p)) throw Error("音频文件不允许改名");
             const to = mode === "重命名" ? target : join(target, leaf(p));
             if (mode !== "删除" && (under(to, p) || under(p, to))) throw Error("不能复制到自身、父项或子目录");
             const files = await filesAt(disk.value, p);

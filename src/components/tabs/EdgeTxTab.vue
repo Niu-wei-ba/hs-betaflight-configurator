@@ -232,7 +232,13 @@
                                     >跳过</UButton
                                 >
                                 <UButton
-                                    v-if="c.data && c.data !== 'dir' && c.before !== null && !hasRemoval"
+                                    v-if="
+                                        c.data &&
+                                        c.data !== 'dir' &&
+                                        c.before !== null &&
+                                        !hasRemoval &&
+                                        !isAudioPath(c.path)
+                                    "
                                     size="xs"
                                     variant="ghost"
                                     color="neutral"
@@ -329,7 +335,7 @@ import { registerUnsavedChangesForComponent } from "@/js/unsaved_changes";
 import { useRadio, sections } from "@/stores/edgetx/device";
 import { profiles, color } from "@/js/edgetx/profiles";
 import { sensitive, type Change } from "@/js/edgetx/changes";
-import { sizeLabel, key, leaf, parent, namePart, join } from "@/js/edgetx/filesystem";
+import { sizeLabel, key, leaf, parent, isAudioPath, namePart, join } from "@/js/edgetx/filesystem";
 import { exportZip } from "@/js/edgetx/archive";
 const EdgeTxAudioEditor = defineAsyncComponent(() => import("./edgetx/EdgeTxAudioEditor.vue"));
 const EdgeTxImageEditor = defineAsyncComponent(() => import("./edgetx/EdgeTxImageEditor.vue"));

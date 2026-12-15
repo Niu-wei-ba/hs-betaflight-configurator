@@ -95,23 +95,45 @@
                 </div>
                 <template v-if="source">
                     <p>{{ meta }} · {{ source.duration.toFixed(2) }} 秒</p>
-                    <canvas
-                        ref="wave"
-                        class="etx-wave"
-                        width="850"
-                        height="130"
-                        aria-label="拖动选择保留区间"
-                        @pointerdown="begin"
-                        @pointermove="drag"
-                        @pointerup="anchor = null"
-                    />
+                    <div class="etx-trim" @pointerdown="begin" @pointermove="drag" @lostpointercapture="active = null">
+                        <canvas ref="wave" class="etx-wave" width="850" height="130" aria-label="音频波形" />
+                        <div
+                            class="etx-selection"
+                            :style="{ left: position('start'), right: 100 - (p.end / source.duration) * 100 + '%' }"
+                        ></div>
+                        <button
+                            v-for="side in sides"
+                            :key="side"
+                            type="button"
+                            role="slider"
+                            class="etx-handle"
+                            :class="side"
+                            :aria-label="side === 'start' ? '选区起点' : '选区终点'"
+                            :aria-valuenow="p[side]"
+                            :aria-valuetext="p[side].toFixed(3) + ' 秒'"
+                            :aria-valuemin="limits(side)[0]"
+                            :aria-valuemax="limits(side)[1]"
+                            :style="{ left: position(side) }"
+                            @pointerdown.stop="begin($event, side)"
+                            @keydown="step($event, side)"
+                        >
+                            <UIcon name="i-lucide-grip-vertical" />
+                        </button>
+                    </div>
                     <div class="etx-row">
-                        <label
-                            >开始 (秒)<UInput class="w-24" v-model.number="p.start" type="number" min="0" step=".01"
-                        /></label>
-                        <label
-                            >结束 (秒)<UInput class="w-24" v-model.number="p.end" type="number" min="0" step=".01"
-                        /></label>
+                        <label v-for="side in sides" :key="side"
+                            >{{ side === "start" ? "开始" : "结束" }} (秒)
+                            <UInput
+                                type="number"
+                                class="w-24"
+                                :model-value="Number(p[side].toFixed(3))"
+                                :min="limits(side)[0]"
+                                :max="limits(side)[1]"
+                                step="0.001"
+                                @change="editTime($event, side)"
+                            />
+                        </label>
+                        <strong>已选 {{ (p.end - p.start).toFixed(3) }} 秒</strong>
                         <UButton variant="outline" @click="trim">去首尾静音</UButton>
                         <UButton
                             variant="ghost"
@@ -153,7 +175,6 @@
                 <div v-if="original" class="etx-row">
                     <UButton variant="ghost" @click="r.recoverPath(target)">恢复原音</UButton>
                     <template v-if="!target.toLowerCase().includes('/system/')"
-                        ><UButton variant="ghost" @click="rename">改名</UButton
                         ><UButton color="error" variant="ghost" @click="r.queue([{ path: target, data: null }])"
                             >删除</UButton
                         ></template
@@ -168,7 +189,7 @@ import { computed, ref, shallowRef, reactive, watch, onUnmounted, watchPostEffec
 import { useRadio } from "@/stores/edgetx/device";
 import { convert, decode, voiceLabel as label, track } from "@/js/edgetx/audio";
 import { wavInfo } from "@/js/edgetx/profiles";
-import { download, leaf, key, join, parent, type Edit } from "@/js/edgetx/filesystem";
+import { download, leaf, key, type Edit } from "@/js/edgetx/filesystem";
 import { useRecording } from "@/composables/edgetx/useRecording";
 import EdgeTxPick from "./EdgeTxPick.vue";
 import EdgeTxPreview from "./EdgeTxPreview.vue";
@@ -250,11 +271,6 @@ watch(
     },
     { immediate: true },
 );
-function rename() {
-    const value = prompt("新音轨名", leaf(target.value).replace(/\.wav$/i, ""));
-    if (value)
-        void r.run("核对文件…", () => r.manage([target.value], "重命名", join(parent(target.value), track(value))));
-}
 function process(action: string) {
     void r.run("转换音频…", async () => {
         const { blob, clipped } = await convert(source.value!, p);
@@ -297,8 +313,6 @@ watchPostEffect(() => {
         h = canvas.height;
     const style = getComputedStyle(canvas);
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = style.getPropertyValue("--primary-transparent-3");
-    ctx.fillRect((p.start * w) / a.duration, 0, ((p.end - p.start) * w) / a.duration, h);
     ctx.fillStyle = style.getPropertyValue("--text");
     for (let i = 0; i < w; i++) {
         let peak = 0;
@@ -307,20 +321,54 @@ watchPostEffect(() => {
         ctx.fillRect(i, (h / 2) * (1 - peak), 1, Math.max(1, h * peak));
     }
 });
-const anchor = ref<number | null>(null);
+const sides = ["start", "end"] as const;
+type Side = (typeof sides)[number];
+let active: { side: Side; pointer: number; offset: number } | null = null;
+function position(side: Side) {
+    return `${(p[side] / source.value!.duration) * 100}%`;
+}
+function limits(side: Side) {
+    const a = source.value!;
+    const gap = Math.min(0.001, a.duration);
+    return side === "start" ? [0, Math.max(0, p.end - gap)] : [Math.min(a.duration, p.start + gap), a.duration];
+}
+function setTime(side: Side, time: number) {
+    const [min, max] = limits(side);
+    if (Number.isFinite(time)) p[side] = Math.max(min, Math.min(max, time));
+}
+function editTime(e: Event, side: Side) {
+    const el = e.target as HTMLInputElement;
+    setTime(side, el.valueAsNumber);
+    el.value = String(Number(p[side].toFixed(3)));
+}
+function step(e: KeyboardEvent, side: Side) {
+    const delta = e.shiftKey ? 0.1 : 0.001;
+    const keys: Record<string, number> = {
+        ArrowLeft: -delta,
+        ArrowDown: -delta,
+        ArrowRight: delta,
+        ArrowUp: delta,
+        Home: -source.value!.duration,
+        End: source.value!.duration,
+    };
+    if (!Object.hasOwn(keys, e.key)) return;
+    e.preventDefault();
+    setTime(side, p[side] + keys[e.key]);
+}
 function seconds(e: PointerEvent) {
     const box = wave.value!.getBoundingClientRect();
-    return Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * source.value!.duration;
+    return ((e.clientX - box.left) / box.width) * source.value!.duration;
 }
-function begin(e: PointerEvent) {
-    wave.value?.setPointerCapture(e.pointerId);
-    anchor.value = seconds(e);
+function begin(e: PointerEvent, side?: Side) {
+    if (!e.isPrimary || e.button !== 0 || r.busy) return;
+    const t = seconds(e);
+    const edge = side ?? (t < (p.start + p.end) / 2 ? "start" : "end");
+    active = { side: edge, pointer: e.pointerId, offset: side ? p[edge] - t : 0 };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    if (!side) setTime(edge, t);
 }
 function drag(e: PointerEvent) {
-    if (anchor.value !== null && e.buttons) {
-        p.start = Math.min(anchor.value, seconds(e));
-        p.end = Math.max(anchor.value, seconds(e));
-    }
+    if (active?.pointer === e.pointerId && e.buttons) setTime(active.side, seconds(e) + active.offset);
 }
 function trim() {
     const a = source.value!;

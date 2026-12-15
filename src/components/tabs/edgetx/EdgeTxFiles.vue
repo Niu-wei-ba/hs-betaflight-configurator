@@ -41,7 +41,10 @@
                 <UButton
                     v-for="action in actions"
                     :key="action"
-                    :disabled="!selected.length || (action === '重命名' && selected.length !== 1)"
+                    :disabled="
+                        !selected.length ||
+                        (action === '重命名' && (selected.length !== 1 || selected.some(isAudioPath)))
+                    "
                     color="neutral"
                     variant="outline"
                     @click="act(action)"
@@ -103,7 +106,18 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import { useRadio } from "@/stores/edgetx/device";
-import { leaf, join, parent, key, namePart, download, sizeLabel, under, type Entry } from "@/js/edgetx/filesystem";
+import {
+    leaf,
+    join,
+    parent,
+    key,
+    isAudioPath,
+    namePart,
+    download,
+    sizeLabel,
+    under,
+    type Entry,
+} from "@/js/edgetx/filesystem";
 import { fromFiles } from "@/js/edgetx/archive";
 import EdgeTxPick from "./EdgeTxPick.vue";
 import EdgeTxPreview from "./EdgeTxPreview.vue";

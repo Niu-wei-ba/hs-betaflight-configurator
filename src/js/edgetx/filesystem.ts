@@ -45,6 +45,7 @@ export function checkPath(path: string) {
         throw Error(`无效路径 ${path}`);
     return path;
 }
+export const isAudioPath = (path: string) => /\.(wav|mp3|ogg|m4a|flac|aac|opus)$/i.test(path);
 export function namePart(name: string) {
     if (name.includes("/")) throw Error("请输入单个文件名");
     return checkPath(name);
