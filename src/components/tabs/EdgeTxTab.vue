@@ -29,23 +29,26 @@
                         >使用教程</UButton
                     >
                 </div>
-                <div v-if="help" class="etx-panel">
-                    <p>
-                        1. 用数据线连接遥控器并选择「USB 存储」，不要选摇杆或串口。选择含 SOUNDS、THEMES、IMAGES
-                        等目录的磁盘，浏览器限制时单独授权资源目录。
-                    </p>
-                    <p>
-                        2. 核对 SD
-                        资源版本，选择型号或屏幕、语音语言和主题。语言和主题只指定编辑目标，不会更改遥控器设置。
-                    </p>
-                    <p>
-                        3.
-                        编辑或安装资源，核对清单，点击「选择备份位置并应用」。等待回读完成后安全弹出磁盘，再重启或在遥控器中选择新主题及语音语言。
-                    </p>
-                    <p>
-                        4. 使用前建议先导出完整备份。没有写权限时导出新增和替换文件，再按目录复制。删除操作需手动完成。
-                    </p>
-                </div>
+                <UModal v-model:open="help" title="使用教程"
+                    ><template #body>
+                        <p>
+                            1. 用数据线连接遥控器并选择「USB 存储」，不要选摇杆或串口。选择含 SOUNDS、THEMES、IMAGES
+                            等目录的磁盘，浏览器限制时单独授权资源目录。
+                        </p>
+                        <p>
+                            2. 核对 SD
+                            资源版本，选择型号或屏幕、语音语言和主题。语言和主题只指定编辑目标，不会更改遥控器设置。
+                        </p>
+                        <p>
+                            3.
+                            编辑或安装资源，核对清单，点击「选择备份位置并应用」。等待回读完成后安全弹出磁盘，再重启或在遥控器中选择新主题及语音语言。
+                        </p>
+                        <p>
+                            4.
+                            使用前建议先导出完整备份。没有写权限时导出新增和替换文件，再按目录复制。删除操作需手动完成。
+                        </p>
+                    </template></UModal
+                >
                 <fieldset :disabled="!!r.busy" class="etx-stack">
                     <div class="etx-toolbar">
                         <div class="etx-row">
@@ -124,7 +127,7 @@
                                 <UIcon :name="icons[i]" />{{ title }}
                             </button>
                         </nav>
-                        <div class="etx-body">
+                        <div :key="r.current" class="etx-body">
                             <EdgeTxOverview v-if="r.current === 0" />
                             <EdgeTxAudioEditor v-else-if="r.current === 1" />
                             <p v-else-if="[2, 3].includes(r.current) && !r.isColor" class="etx-panel">

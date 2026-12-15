@@ -393,7 +393,10 @@ body[data-theme="contrast"] {
     grid-template-rows: minmax(0, 1fr) auto;
 }
 #content .tab-edgetx .etx-scroll {
-    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
     padding-bottom: 16px;
 }
 .etx {
@@ -439,8 +442,18 @@ body[data-theme="contrast"] {
         gap: 12px;
         justify-content: space-between;
     }
+    & .etx-scroll > fieldset,
+    & .etx-work {
+        min-height: 0;
+        flex: 1;
+    }
+    & .etx-work > nav {
+        overflow: auto;
+        flex-shrink: 0;
+    }
     & .etx-work {
         display: grid;
+        grid-template-rows: minmax(0, 1fr);
         grid-template-columns: 150px minmax(0, 1fr);
         gap: 20px;
     }
@@ -532,7 +545,9 @@ body[data-theme="contrast"] {
     }
     & .etx-body {
         min-width: 0;
-        min-height: 310px;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
     }
     & label {
         display: inline-flex;
@@ -655,9 +670,13 @@ body[data-theme="contrast"] {
             flex-direction: column;
             gap: 12px;
         }
-        & nav {
+        & .etx-work > nav {
             flex-direction: row;
-            flex-wrap: wrap;
+            white-space: nowrap;
+        }
+        & .etx-toolbar {
+            padding: 8px;
+            gap: 6px;
         }
         & nav button {
             padding: 6px;
