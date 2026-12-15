@@ -19,7 +19,7 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
-import { computed, ref, shallowRef } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import { saveBackup } from "@/js/edgetx/backup";
 import { defineStore } from "pinia";
 import {
@@ -83,16 +83,28 @@ export const useRadio = defineStore("edgetx", () => {
     const canPick = !!picker();
     const modified = computed(() => changes.value.length > 0);
     let session = 0;
-    async function run(label: string, fn: () => Promise<void>) {
+    const keepNotice = ref(false);
+    watch(current, () => {
+        if (!keepNotice.value) message.value = "";
+    });
+    watch(message, (value, _, cleanup) => {
+        if (!value || keepNotice.value) return;
+        const timer = window.setTimeout(() => {
+            message.value = "";
+        }, 3500);
+        cleanup(() => window.clearTimeout(timer));
+    });
+    async function run(label: string, fn: () => Promise<void>, announce = true) {
         if (busy.value) return;
         const id = session;
         percent.value = undefined;
+        keepNotice.value = false;
         busy.value = label;
         error.value = "";
         message.value = "";
         try {
             await fn();
-            if (id === session && !error.value && !message.value)
+            if (announce && id === session && !error.value && !message.value)
                 message.value = `${label.replace(/…+$/, "")} · 已完成`;
         } catch (e) {
             if (id === session && (e as Error).name === "AbortError") message.value = "已取消操作";
@@ -227,6 +239,7 @@ export const useRadio = defineStore("edgetx", () => {
                     },
                 });
                 changes.value = [];
+                keepNotice.value = true;
                 message.value = `备份已保存至 ${target.label}。写入与回读校验完成。请安全弹出磁盘，再在遥控器上重载资源或选择新主题。`;
             });
         } finally {
@@ -237,6 +250,7 @@ export const useRadio = defineStore("edgetx", () => {
                 busy.value = "正在重新扫描 SD 卡…";
                 percent.value = undefined;
                 await refresh().catch(() => {
+                    keepNotice.value = true;
                     message.value = "请重新授权目录并检查备份记录。";
                 });
             }

@@ -87,7 +87,7 @@ const visible = computed(() =>
         .sort((a, b) => Number(!!b.path) - Number(!!a.path)),
 );
 function refresh() {
-    void r.run("获取资源索引…", reload);
+    void r.run("正在加载在线资源…", reload, false);
 }
 onMounted(() => {
     if (r.scope === "THEMES") r.category = "主题";
