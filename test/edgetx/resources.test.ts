@@ -26,7 +26,7 @@ import { apply, plan, restore, type Backup, type Status } from "@/js/edgetx/chan
 import { Card, checkPath, key, Imported, type Data, type Disk } from "@/js/edgetx/filesystem";
 import { background, scan, screenOf, color, wavInfo } from "@/js/edgetx/profiles";
 import { backupFiles, readBackup } from "@/js/edgetx/backup";
-import { encode, track } from "@/js/edgetx/audio";
+import { encode, track, voiceLabel } from "@/js/edgetx/audio";
 import { unpack, packageGroups } from "@/js/edgetx/archive";
 
 const bytes = (s: string) => new Blob([s]);
@@ -200,6 +200,12 @@ describe("media and profiles", () => {
         view.setUint16(22, 2, true);
         expect(wavInfo(view)?.valid).toBe(false);
     });
+    it("labels by path without guessing custom recordings", () => {
+        expect(voiceLabel("SOUNDS/cn/althld.wav")).toBe("定高");
+        expect(voiceLabel("SOUNDS/en/SYSTEM/0101.wav")).toBe("数字 200");
+        expect(voiceLabel("SOUNDS/cn/plane/althld.wav")).toBe("模型专属语音");
+        expect(voiceLabel("SOUNDS/cn/unknown.wav")).toBe("自定义音轨");
+    });
     it("distinguishes system prompt names from custom tracks", async () => {
         const data = encode(new Float32Array(100), 16000, 100, false, 0, 0).blob;
         expect(() => track("lowbatt")).toThrow();
@@ -262,7 +268,18 @@ describe.skipIf(!samples)("official release fixtures", () => {
     ] as const)(
         "imports %s without changing the official file names",
         async (id, count) => {
-            const bundles = await packageGroups(await entries(id));
+            const files = await entries(id);
+            if (id !== "themes") {
+                const audio = files.filter((f) => /\.wav$/i.test(f.path));
+                expect(
+                    audio.filter(
+                        (f) =>
+                            !/[一-龥]/.test(voiceLabel(f.path)) ||
+                            /^(其他|模型专属语音|自定义音轨)/.test(voiceLabel(f.path)),
+                    ),
+                ).toEqual([]);
+            }
+            const bundles = await packageGroups(files);
             expect(id === "themes" ? bundles.size : bundles.get("SOUNDS/" + id)?.length).toBe(count);
         },
         30000,

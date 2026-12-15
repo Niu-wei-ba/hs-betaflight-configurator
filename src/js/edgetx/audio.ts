@@ -19,26 +19,27 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
-import { namePart } from "./filesystem";
-export const prompts: Record<string, string> = {
-    hello: "开机语音",
-    bye: "关机语音",
-    lowbatt: "电量低",
-    inactiv: "长时间未操作",
-    midtrim: "微调居中",
-    maxtrim: "微调最大",
-    mintrim: "微调最小",
-    timer1: "计时器 1",
-    timer2: "计时器 2",
-    timer3: "计时器 3",
-    thralert: "油门提醒",
-    swalert: "开关提醒",
-    armed: "已解锁",
-    disarm: "已上锁",
-    acro: "手动模式",
-    angmod: "自稳模式",
-    airmod: "空中模式",
-};
+import { key, namePart } from "./filesystem";
+import labels from "./voiceLabels.json";
+
+// Relative paths distinguish script prompts from radio prompts with the same filename.
+// Source: https://github.com/EdgeTX/edgetx-sdcard-sounds/tree/v2.12.3/voices
+const voiceLabels = new Map(Object.entries(labels));
+export function voiceLabel(path: string) {
+    const id = key(path)
+        .replace(/^sounds\/[^/]*\//, "")
+        .replace(/\.wav$/, "");
+    return (
+        voiceLabels.get(id) ??
+        (id.startsWith("system/")
+            ? "其他系统提示"
+            : id.startsWith("scripts/")
+              ? "其他脚本语音"
+              : id.includes("/")
+                ? "模型专属语音"
+                : "自定义音轨")
+    );
+}
 export function track(name: string) {
     const stem = namePart(name).replace(/\.wav$/i, "");
     if (!/^[a-z0-9_-]{1,6}$/i.test(stem)) throw Error("自定义音轨名称限 1–6 个英文字母、数字、短横线或下划线");

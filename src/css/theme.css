@@ -565,6 +565,14 @@ body[data-theme="contrast"] {
         padding: 8px 4px;
         width: 100%;
     }
+    & .etx-voices > .etx-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        text-align: left;
+        & > code {
+            min-width: 0;
+        }
+    }
     & .etx-footer {
         border-top: var(--etx-line);
         background: var(--surface-100);

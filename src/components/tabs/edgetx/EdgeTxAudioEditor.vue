@@ -44,7 +44,7 @@
                         placeholder="搜索用途或文件名"
                     /><USelect aria-label="语音类别" v-model="group" :items="groups" class="w-32 max-w-full" />
                 </div>
-                <div class="etx-list">
+                <div class="etx-list etx-voices">
                     <button
                         v-for="e in filtered"
                         :key="e.path"
@@ -64,7 +64,7 @@
                         color="neutral"
                         variant="outline"
                         @click="select(base + 'SYSTEM/' + n + '.wav')"
-                        >{{ prompts[n] }}</UButton
+                        >{{ n === "hello" ? "开机语音" : "关机语音" }}</UButton
                     >
                 </div>
                 <p class="etx-note">
@@ -73,7 +73,7 @@
                 </p>
             </div>
             <div class="etx-panel etx-stack">
-                <h3>{{ label(target) || "自定义音轨" }}</h3>
+                <h3>{{ label(target) }}</h3>
                 <label v-if="custom"
                     >文件名 <UInput class="max-w-full" v-model="name" maxlength="6" placeholder="track1" />.wav</label
                 >
@@ -166,7 +166,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, reactive, watch, onUnmounted, watchPostEffect } from "vue";
 import { useRadio } from "@/stores/edgetx/device";
-import { convert, decode, prompts, track } from "@/js/edgetx/audio";
+import { convert, decode, voiceLabel as label, track } from "@/js/edgetx/audio";
 import { wavInfo } from "@/js/edgetx/profiles";
 import { download, leaf, key, join, parent, type Edit } from "@/js/edgetx/filesystem";
 import { useRecording } from "@/composables/edgetx/useRecording";
@@ -183,9 +183,6 @@ const target = computed(() =>
     custom.value ? `${base.value + name.value}.wav` : r.sound || `${base.value}SYSTEM/hello.wav`,
 );
 const original = computed(() => r.info?.audio.find((e) => key(e.path) === key(target.value)));
-function label(path: string) {
-    return prompts[key(leaf(path)).replace(/\.wav$/, "")] ?? "";
-}
 const filtered = computed(() =>
     (r.info?.audio ?? [])
         .filter((e) => {
