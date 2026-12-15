@@ -556,23 +556,6 @@ body[data-theme="contrast"] {
         max-width: 100%;
         flex-wrap: wrap;
     }
-    & select,
-    & input:not([type="range"], [type="checkbox"], [type="file"]) {
-        background: var(--surface-50);
-        color: inherit;
-        border: var(--etx-line);
-        border-radius: 5px;
-        padding: 6px;
-        max-width: 100%;
-        min-width: 0;
-    }
-    & input[type="number"] {
-        width: 82px;
-    }
-    & input[type="range"],
-    & input[type="checkbox"] {
-        accent-color: var(--primary-600);
-    }
     & .etx-list {
         max-height: 48vh;
         overflow: auto;

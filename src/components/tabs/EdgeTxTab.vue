@@ -88,37 +88,51 @@
                         <div class="etx-row">
                             <label
                                 >屏幕
-                                <select aria-label="屏幕" :value="r.model || r.screen" @change="choose">
-                                    <option value="">请选择型号或尺寸</option>
-                                    <optgroup
-                                        v-for="(radios, resolution) in profiles"
-                                        :key="resolution"
-                                        :label="resolution"
-                                    >
-                                        <option :value="resolution">
-                                            {{ resolution }} · {{ color(resolution) ? "彩屏" : "黑白屏" }}
-                                        </option>
-                                        <option v-for="name in radios" :key="name" :value="name">
-                                            {{ name }} · {{ resolution }}
-                                        </option>
-                                    </optgroup>
-                                </select>
+                                <USelect
+                                    aria-label="屏幕"
+                                    placeholder="请选择型号或尺寸"
+                                    class="w-52 max-w-full"
+                                    :model-value="r.model || r.screen || undefined"
+                                    :items="screenOptions"
+                                    @update:model-value="choose"
+                                />
                             </label>
                             <label v-if="r.can('SOUNDS')"
                                 >语音
-                                <select aria-label="语音" v-model="r.language" @change="r.sound = ''">
-                                    <option value="">选择语言</option>
-                                    <option v-for="l in languages" :key="l" :value="l">
-                                        {{ l === "cn" ? "中文 · cn" : l === "en" ? "英文 · en" : l }}
-                                    </option>
-                                </select>
+                                <USelect
+                                    aria-label="语音"
+                                    placeholder="选择语言"
+                                    class="w-32 max-w-full"
+                                    :model-value="r.language || undefined"
+                                    :items="
+                                        languages.map((value) => ({
+                                            value,
+                                            label: value === 'cn' ? '中文 · cn' : value === 'en' ? '英文 · en' : value,
+                                        }))
+                                    "
+                                    @update:model-value="
+                                        (v) => {
+                                            r.language = v ?? '';
+                                            r.sound = '';
+                                        }
+                                    "
+                                />
                             </label>
                             <label v-if="r.can('THEMES') && (!r.screen || r.isColor)"
                                 >主题
-                                <select aria-label="主题" v-model="r.theme" @change="r.image = ''">
-                                    <option value="">选择主题</option>
-                                    <option v-for="v in themes" :key="v">{{ v }}</option>
-                                </select>
+                                <USelect
+                                    aria-label="主题"
+                                    placeholder="选择主题"
+                                    class="w-40 max-w-full"
+                                    :model-value="r.theme || undefined"
+                                    :items="themes"
+                                    @update:model-value="
+                                        (v) => {
+                                            r.theme = v ?? '';
+                                            r.image = '';
+                                        }
+                                    "
+                                />
                             </label>
                         </div>
                     </div>
@@ -214,7 +228,7 @@
                             </div>
                         </div>
                         <label v-if="protectedPaths.length" class="etx-error"
-                            ><input v-model="ack" :disabled="!!r.busy" type="checkbox" />
+                            ><UCheckbox v-model="ack" :disabled="!!r.busy" />
                             已核对以下重要路径并确认操作，建议先导出完整备份。{{ protectedPaths.join("、") }}</label
                         >
                         <p v-if="r.error" role="alert" class="etx-error">{{ r.error }}</p>
@@ -258,10 +272,12 @@
                         </p>
                         <div class="etx-list">
                             <label v-for="[name, files] in r.packages" :key="name" class="etx-row">
-                                <input
-                                    v-model="selected"
-                                    type="checkbox"
-                                    :value="name"
+                                <UCheckbox
+                                    :model-value="selected.includes(name)"
+                                    @update:model-value="
+                                        (on: boolean | 'indeterminate') =>
+                                            (selected = on ? [...selected, name] : selected.filter((v) => v !== name))
+                                    "
                                     :disabled="!!r.busy || !r.allowed(name)"
                                 />{{ name }} · {{ files.length }} 个文件
                                 <span v-if="files.some((f) => r.entries.some((e) => key(e.path) === key(f.path)))"
@@ -321,6 +337,10 @@ const icons = [
     "i-lucide-folder-open",
     "i-lucide-history",
 ];
+const screenOptions = Object.entries(profiles).map(([value, radios]) => [
+    { value, label: `${value} · ${color(value) ? "彩屏" : "黑白屏"}` },
+    ...radios.map((name) => ({ value: name, label: `${name} · ${value}` })),
+]);
 const languages = computed(() => [...new Set([...(r.info?.languages ?? []), "cn", "en"])]);
 const themes = computed(() => [...new Set([...(r.info?.themes.map((t) => t.folder) ?? []), "EdgeTX"])]);
 const hasExports = computed(() => r.changes.some((c) => c.data !== null));
@@ -336,10 +356,8 @@ function disabled(i: number) {
         ([2, 3].includes(i) && !!r.screen && !r.isColor)
     );
 }
-function choose(e: Event) {
-    const el = e.target as HTMLSelectElement;
-    r.choose(el.value);
-    el.value = r.model || r.screen;
+function choose(value: string | null) {
+    r.choose(value ?? "");
     if (disabled(r.current)) r.current = 0;
 }
 function clear() {

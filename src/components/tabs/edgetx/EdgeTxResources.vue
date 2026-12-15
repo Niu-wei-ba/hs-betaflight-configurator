@@ -29,7 +29,7 @@
                 @click="kind = type"
                 >{{ type }}</UButton
             >
-            <input v-model="query" placeholder="搜索名称或作者" aria-label="搜索在线资源" />
+            <UInput class="max-w-full" v-model="query" placeholder="搜索名称或作者" aria-label="搜索在线资源" />
             <UButton variant="outline" @click="refresh">刷新</UButton>
             <EdgeTxPick label="导入 ZIP" accept=".zip" @pick="pick" />
             <EdgeTxPick label="导入目录" folder @pick="pick" />

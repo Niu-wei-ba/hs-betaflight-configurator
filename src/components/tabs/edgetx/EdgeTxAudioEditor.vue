@@ -37,12 +37,12 @@
         <div class="etx-grid">
             <div class="etx-panel etx-stack">
                 <div class="etx-row">
-                    <input v-model="query" aria-label="搜索语音" placeholder="搜索用途或文件名" /><select
-                        v-model="group"
-                        aria-label="语音类别"
-                    >
-                        <option v-for="g in groups" :key="g">{{ g }}</option>
-                    </select>
+                    <UInput
+                        class="max-w-full"
+                        v-model="query"
+                        aria-label="搜索语音"
+                        placeholder="搜索用途或文件名"
+                    /><USelect aria-label="语音类别" v-model="group" :items="groups" class="w-32 max-w-full" />
                 </div>
                 <div class="etx-list">
                     <button
@@ -74,7 +74,9 @@
             </div>
             <div class="etx-panel etx-stack">
                 <h3>{{ label(target) || "自定义音轨" }}</h3>
-                <label v-if="custom">文件名 <input v-model="name" maxlength="6" placeholder="track1" />.wav</label>
+                <label v-if="custom"
+                    >文件名 <UInput class="max-w-full" v-model="name" maxlength="6" placeholder="track1" />.wav</label
+                >
                 <code>{{ r.language ? target : "请选择语言" }}</code>
                 <EdgeTxPreview v-if="original" :path="target" />
                 <div class="etx-row">
@@ -104,8 +106,12 @@
                         @pointerup="anchor = null"
                     />
                     <div class="etx-row">
-                        <label>开始 (秒)<input v-model.number="p.start" type="number" min="0" step=".01" /></label>
-                        <label>结束 (秒)<input v-model.number="p.end" type="number" min="0" step=".01" /></label>
+                        <label
+                            >开始 (秒)<UInput class="w-24" v-model.number="p.start" type="number" min="0" step=".01"
+                        /></label>
+                        <label
+                            >结束 (秒)<UInput class="w-24" v-model.number="p.end" type="number" min="0" step=".01"
+                        /></label>
                         <UButton variant="outline" @click="trim">去首尾静音</UButton>
                         <UButton
                             variant="ghost"
@@ -119,17 +125,23 @@
                 </template>
                 <div class="etx-row">
                     <label
-                        >音量 {{ p.volume }}% <input v-model.number="p.volume" type="range" min="0" max="300"
+                        >音量 {{ p.volume }}%
+                        <USlider aria-label="音量" class="w-40" v-model="p.volume" :min="0" :max="300"
                     /></label>
-                    <label><input v-model="p.normalize" type="checkbox" />归一化</label>
-                    <label>淡入 ms<input v-model.number="p.fadeIn" type="number" min="0" /></label>
-                    <label>淡出 ms<input v-model.number="p.fadeOut" type="number" min="0" /></label>
+                    <label><UCheckbox v-model="p.normalize" />归一化</label>
+                    <label>淡入 ms<UInput class="w-24" v-model.number="p.fadeIn" type="number" min="0" /></label>
+                    <label>淡出 ms<UInput class="w-24" v-model.number="p.fadeOut" type="number" min="0" /></label>
                     <label
                         >输出
-                        <select v-model.number="p.rate">
-                            <option :value="16000">16 kHz</option>
-                            <option :value="32000">32 kHz</option></select
-                        >单声道 PCM 16 bit</label
+                        <USelect
+                            aria-label="输出采样率"
+                            v-model="p.rate"
+                            :items="[
+                                { label: '16 kHz', value: 16000 },
+                                { label: '32 kHz', value: 32000 },
+                            ]"
+                            class="w-32 max-w-full"
+                        />单声道 PCM 16 bit</label
                     >
                 </div>
                 <div v-if="source" class="etx-row">

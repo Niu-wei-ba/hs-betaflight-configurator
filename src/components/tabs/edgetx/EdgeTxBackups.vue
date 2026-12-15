@@ -24,10 +24,14 @@
         <h3>备份与恢复</h3>
         <div class="etx-row">
             <UButton :disabled="!r.info" @click="r.archive([r.scope])">导出完整授权目录</UButton>
-            <select v-model="dir" aria-label="分类备份">
-                <option value="">选择分类</option>
-                <option v-for="p in dirs" :key="p">{{ p }}</option>
-            </select>
+            <USelect
+                aria-label="分类备份"
+                class="w-40 max-w-full"
+                :model-value="dir || undefined"
+                :items="dirs"
+                placeholder="选择分类"
+                @update:model-value="(v) => (dir = v ?? '')"
+            />
             <UButton :disabled="!dir" variant="outline" @click="r.archive([dir], dir + '.zip')">导出分类</UButton>
             <EdgeTxPick label="从备份 ZIP 恢复" accept=".zip" @pick="restoreZip" />
         </div>

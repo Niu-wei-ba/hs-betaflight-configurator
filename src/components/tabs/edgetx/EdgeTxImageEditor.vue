@@ -36,16 +36,23 @@
         <p v-if="wall && !r.theme">请在上方选择要修改的主题。</p>
         <div v-if="model" class="etx-row">
             <label
-                >选择图片<select v-model="r.image">
-                    <option value="">新增图片</option>
-                    <option v-for="e in models" :key="e.path" :value="e.path">{{ leaf(e.path) }}</option>
-                </select></label
-            >
-            <label v-if="!r.image">名称<input v-model="name" maxlength="9" />.png</label>
-            <select v-model="modelSize" aria-label="模型图片尺寸">
-                <option>156x92</option>
-                <option>192x114</option>
-            </select>
+                >选择图片<USelect
+                    aria-label="选择图片"
+                    class="w-40 max-w-full"
+                    :model-value="r.image || null"
+                    :items="[
+                        { label: '新增图片', value: null },
+                        ...(models ?? []).map((e) => ({ label: leaf(e.path), value: e.path })),
+                    ]"
+                    @update:model-value="(v) => (r.image = v ?? '')"
+            /></label>
+            <label v-if="!r.image">名称<UInput class="max-w-full" v-model="name" maxlength="9" />.png</label>
+            <USelect
+                aria-label="模型图片尺寸"
+                v-model="modelSize"
+                :items="['156x92', '192x114']"
+                class="w-32 max-w-full"
+            />
         </div>
         <div class="etx-grid">
             <div class="etx-panel etx-stack">
@@ -66,8 +73,8 @@
                     </div>
                 </div>
                 <div v-if="wall" class="etx-row">
-                    <label><input v-model="bar" type="checkbox" />模拟状态栏</label
-                    ><label><input v-model="widgets" type="checkbox" />模拟组件</label>
+                    <label><UCheckbox v-model="bar" />模拟状态栏</label
+                    ><label><UCheckbox v-model="widgets" />模拟组件</label>
                 </div>
                 <p class="etx-note">{{ bitmap ? "拖动预览可调整位置，叠加组件不会保存。" : "选择原图或导入新图。" }}</p>
                 <code>{{ target }}</code>
@@ -88,17 +95,24 @@
                 </div>
                 <div class="etx-row">
                     <label
-                        >适配<select v-model="fit">
-                            <option>填充</option>
-                            <option>完整显示</option>
-                        </select></label
-                    >
+                        >适配<USelect
+                            aria-label="适配"
+                            v-model="fit"
+                            :items="['填充', '完整显示']"
+                            class="w-32 max-w-full"
+                    /></label>
                     <UButton variant="outline" @click="rotation = (rotation + 1) % 4">旋转 90°</UButton>
-                    <label><input v-model="flip" type="checkbox" />水平翻转</label>
+                    <label><UCheckbox v-model="flip" />水平翻转</label>
                 </div>
                 <label v-for="item in sliders" :key="item.id"
                     >{{ item.title }}
-                    <input v-model.number="adjust[item.id]" type="range" :min="item.min" :max="item.max" />
+                    <USlider
+                        :aria-label="item.title"
+                        class="w-40"
+                        v-model="adjust[item.id]"
+                        :min="item.min"
+                        :max="item.max"
+                    />
                     {{ adjust[item.id] }}%</label
                 >
                 <div class="etx-row">

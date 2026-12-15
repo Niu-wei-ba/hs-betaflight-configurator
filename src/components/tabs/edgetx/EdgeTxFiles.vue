@@ -49,16 +49,12 @@
                 >
             </div>
             <div class="etx-row">
-                <input v-model="query" aria-label="搜索当前目录" placeholder="搜索当前目录" />
-                <select v-model="sort" aria-label="排序">
-                    <option>名称</option>
-                    <option>大小</option>
-                </select>
+                <UInput class="max-w-full" v-model="query" aria-label="搜索当前目录" placeholder="搜索当前目录" />
+                <USelect aria-label="排序" v-model="sort" :items="['名称', '大小']" class="w-32 max-w-full" />
                 <label
-                    ><input
-                        type="checkbox"
-                        :checked="!!rows.length && rows.every((x) => selected.includes(x.path))"
-                        @change="toggle"
+                    ><UCheckbox
+                        :model-value="!!rows.length && rows.every((x) => selected.includes(x.path))"
+                        @update:model-value="toggle"
                     />全选 · 已选 {{ selected.length }} 项</label
                 >
             </div>
@@ -77,10 +73,12 @@
                 <div class="etx-list">
                     <button v-if="r.path !== r.scope" class="etx-row" @click="go(parent(r.path))">↰ 上一级</button>
                     <div v-for="e in rows" :key="e.path" class="etx-row" :class="{ chosen: preview === e.path }">
-                        <input
-                            v-model="selected"
-                            type="checkbox"
-                            :value="e.path"
+                        <UCheckbox
+                            :model-value="selected.includes(e.path)"
+                            @update:model-value="
+                                (on: boolean | 'indeterminate') =>
+                                    (selected = on ? [...selected, e.path] : selected.filter((v) => v !== e.path))
+                            "
                             :aria-label="'选择 ' + leaf(e.path)"
                         />
                         <UIcon :name="e.dir ? 'i-lucide-folder' : 'i-lucide-file'" />
