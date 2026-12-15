@@ -21,119 +21,124 @@
 
 <template>
     <BaseTab v-if="isPwaContext()" tab-name="edgetx">
-        <div class="content_wrapper etx">
-            <div class="etx-row">
-                <div class="tab_title">EdgeTX 遥控器个性化中心</div>
-                <UButton color="neutral" variant="ghost" icon="i-lucide-book-open" @click="help = !help"
-                    >使用教程</UButton
-                >
-            </div>
-            <div v-if="help" class="etx-panel">
-                <p>
-                    1. 用数据线连接遥控器并选择「USB 存储」，不要选摇杆或串口。选择含 SOUNDS、THEMES、IMAGES
-                    等目录的磁盘，浏览器限制时单独授权资源目录。
-                </p>
-                <p>
-                    2. 核对 SD 资源版本，选择型号或屏幕、语音语言和主题。语言和主题只指定编辑目标，不会更改遥控器设置。
-                </p>
-                <p>
-                    3.
-                    编辑或安装资源，核对清单，点击「选择备份位置并应用」。等待回读完成后安全弹出磁盘，再重启或在遥控器中选择新主题及语音语言。
-                </p>
-                <p>4. 使用前建议先导出完整备份。没有写权限时导出新增和替换文件，再按目录复制。删除操作需手动完成。</p>
-            </div>
-            <fieldset :disabled="!!r.busy" class="etx-stack">
-                <div class="etx-toolbar">
-                    <div class="etx-row">
-                        <UIcon name="i-lucide-hard-drive" /><strong>{{ r.info ? r.disk.name : "未连接" }}</strong>
-                        <span v-if="r.live">已授权读取 · 写入前确认</span
-                        ><span v-if="r.info?.version">SD {{ r.info.version }}</span>
-                        <UButton
-                            v-if="r.canPick && (r.info || r.current !== 0)"
-                            size="sm"
-                            variant="outline"
-                            @click="r.connect"
-                            >{{ r.live ? "更换目录" : "选择 SD 卡" }}</UButton
-                        >
-                        <UButton
-                            v-if="r.info"
-                            size="sm"
-                            color="neutral"
-                            variant="outline"
-                            @click="r.run('重新扫描…', r.refresh)"
-                            >重新扫描</UButton
-                        >
-                        <UButton v-if="r.info" size="sm" color="neutral" variant="ghost" @click="disconnect"
-                            >断开</UButton
-                        >
-                        <span v-if="!r.screen && (r.info?.hint || r.info?.model)"
-                            >推测 {{ r.info.model }} {{ r.info.hint }}，请确认</span
-                        >
-                    </div>
-                    <div class="etx-row">
-                        <label
-                            >屏幕
-                            <select aria-label="屏幕" :value="r.model || r.screen" @change="choose">
-                                <option value="">请选择型号或尺寸</option>
-                                <optgroup
-                                    v-for="(radios, resolution) in profiles"
-                                    :key="resolution"
-                                    :label="resolution"
-                                >
-                                    <option :value="resolution">
-                                        {{ resolution }} · {{ color(resolution) ? "彩屏" : "黑白屏" }}
-                                    </option>
-                                    <option v-for="name in radios" :key="name" :value="name">
-                                        {{ name }} · {{ resolution }}
-                                    </option>
-                                </optgroup>
-                            </select>
-                        </label>
-                        <label v-if="r.can('SOUNDS')"
-                            >语音
-                            <select aria-label="语音" v-model="r.language" @change="r.sound = ''">
-                                <option value="">选择语言</option>
-                                <option v-for="l in languages" :key="l" :value="l">
-                                    {{ l === "cn" ? "中文 · cn" : l === "en" ? "英文 · en" : l }}
-                                </option>
-                            </select>
-                        </label>
-                        <label v-if="r.can('THEMES') && (!r.screen || r.isColor)"
-                            >主题
-                            <select aria-label="主题" v-model="r.theme" @change="r.image = ''">
-                                <option value="">选择主题</option>
-                                <option v-for="v in themes" :key="v">{{ v }}</option>
-                            </select>
-                        </label>
-                    </div>
+        <div class="etx etx-layout">
+            <div class="content_wrapper etx-scroll">
+                <div class="etx-row">
+                    <div class="tab_title">EdgeTX 遥控器个性化中心</div>
+                    <UButton color="neutral" variant="ghost" icon="i-lucide-book-open" @click="help = !help"
+                        >使用教程</UButton
+                    >
                 </div>
-                <div class="etx-work">
-                    <nav aria-label="EdgeTX">
-                        <button
-                            v-for="(title, i) in sections"
-                            :key="title"
-                            :class="{ active: r.current === i }"
-                            :aria-current="r.current === i ? 'page' : undefined"
-                            :disabled="disabled(i)"
-                            @click="r.current = i"
-                        >
-                            <UIcon :name="icons[i]" />{{ title }}
-                        </button>
-                    </nav>
-                    <div class="etx-body">
-                        <EdgeTxOverview v-if="r.current === 0" />
-                        <EdgeTxAudioEditor v-else-if="r.current === 1" />
-                        <p v-else-if="[2, 3].includes(r.current) && !r.isColor" class="etx-panel">
-                            请先在上方选择彩屏遥控器型号或屏幕尺寸。黑白屏支持语音和文件管理。
-                        </p>
-                        <EdgeTxImageEditor v-else-if="r.current === 2" />
-                        <EdgeTxThemes v-else-if="r.current === 3" />
-                        <EdgeTxResources v-else-if="r.current === 4" />
-                        <EdgeTxFiles v-else-if="r.current === 5" />
-                        <EdgeTxBackups v-else />
-                    </div>
+                <div v-if="help" class="etx-panel">
+                    <p>
+                        1. 用数据线连接遥控器并选择「USB 存储」，不要选摇杆或串口。选择含 SOUNDS、THEMES、IMAGES
+                        等目录的磁盘，浏览器限制时单独授权资源目录。
+                    </p>
+                    <p>
+                        2. 核对 SD
+                        资源版本，选择型号或屏幕、语音语言和主题。语言和主题只指定编辑目标，不会更改遥控器设置。
+                    </p>
+                    <p>
+                        3.
+                        编辑或安装资源，核对清单，点击「选择备份位置并应用」。等待回读完成后安全弹出磁盘，再重启或在遥控器中选择新主题及语音语言。
+                    </p>
+                    <p>
+                        4. 使用前建议先导出完整备份。没有写权限时导出新增和替换文件，再按目录复制。删除操作需手动完成。
+                    </p>
                 </div>
-            </fieldset>
+                <fieldset :disabled="!!r.busy" class="etx-stack">
+                    <div class="etx-toolbar">
+                        <div class="etx-row">
+                            <UIcon name="i-lucide-hard-drive" /><strong>{{ r.info ? r.disk.name : "未连接" }}</strong>
+                            <span v-if="r.live">已授权读取 · 写入前确认</span
+                            ><span v-if="r.info?.version">SD {{ r.info.version }}</span>
+                            <UButton
+                                v-if="r.canPick && (r.info || r.current !== 0)"
+                                size="sm"
+                                variant="outline"
+                                @click="r.connect"
+                                >{{ r.live ? "更换目录" : "选择 SD 卡" }}</UButton
+                            >
+                            <UButton
+                                v-if="r.info"
+                                size="sm"
+                                color="neutral"
+                                variant="outline"
+                                @click="r.run('重新扫描…', r.refresh)"
+                                >重新扫描</UButton
+                            >
+                            <UButton v-if="r.info" size="sm" color="neutral" variant="ghost" @click="disconnect"
+                                >断开</UButton
+                            >
+                            <span v-if="!r.screen && (r.info?.hint || r.info?.model)"
+                                >推测 {{ r.info.model }} {{ r.info.hint }}，请确认</span
+                            >
+                        </div>
+                        <div class="etx-row">
+                            <label
+                                >屏幕
+                                <select aria-label="屏幕" :value="r.model || r.screen" @change="choose">
+                                    <option value="">请选择型号或尺寸</option>
+                                    <optgroup
+                                        v-for="(radios, resolution) in profiles"
+                                        :key="resolution"
+                                        :label="resolution"
+                                    >
+                                        <option :value="resolution">
+                                            {{ resolution }} · {{ color(resolution) ? "彩屏" : "黑白屏" }}
+                                        </option>
+                                        <option v-for="name in radios" :key="name" :value="name">
+                                            {{ name }} · {{ resolution }}
+                                        </option>
+                                    </optgroup>
+                                </select>
+                            </label>
+                            <label v-if="r.can('SOUNDS')"
+                                >语音
+                                <select aria-label="语音" v-model="r.language" @change="r.sound = ''">
+                                    <option value="">选择语言</option>
+                                    <option v-for="l in languages" :key="l" :value="l">
+                                        {{ l === "cn" ? "中文 · cn" : l === "en" ? "英文 · en" : l }}
+                                    </option>
+                                </select>
+                            </label>
+                            <label v-if="r.can('THEMES') && (!r.screen || r.isColor)"
+                                >主题
+                                <select aria-label="主题" v-model="r.theme" @change="r.image = ''">
+                                    <option value="">选择主题</option>
+                                    <option v-for="v in themes" :key="v">{{ v }}</option>
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="etx-work">
+                        <nav aria-label="EdgeTX">
+                            <button
+                                v-for="(title, i) in sections"
+                                :key="title"
+                                :class="{ active: r.current === i }"
+                                :aria-current="r.current === i ? 'page' : undefined"
+                                :disabled="disabled(i)"
+                                @click="r.current = i"
+                            >
+                                <UIcon :name="icons[i]" />{{ title }}
+                            </button>
+                        </nav>
+                        <div class="etx-body">
+                            <EdgeTxOverview v-if="r.current === 0" />
+                            <EdgeTxAudioEditor v-else-if="r.current === 1" />
+                            <p v-else-if="[2, 3].includes(r.current) && !r.isColor" class="etx-panel">
+                                请先在上方选择彩屏遥控器型号或屏幕尺寸。黑白屏支持语音和文件管理。
+                            </p>
+                            <EdgeTxImageEditor v-else-if="r.current === 2" />
+                            <EdgeTxThemes v-else-if="r.current === 3" />
+                            <EdgeTxResources v-else-if="r.current === 4" />
+                            <EdgeTxFiles v-else-if="r.current === 5" />
+                            <EdgeTxBackups v-else />
+                        </div>
+                    </div>
+                </fieldset>
+            </div>
             <div class="etx-footer">
                 <p v-if="r.error" role="alert" class="etx-error">{{ r.error }}</p>
                 <EdgeTxProgress v-if="!r.review && !r.packages.size" />
