@@ -28,17 +28,25 @@ export const profiles: Record<string, string[]> = {
     "800x480": ["TX16S MK3"],
     "320x480": ["EL18", "NV14"],
     "320x240": ["PA01"],
-    "128x64": ["Pocket", "Boxer", "TX12"],
+    "128x64": ["GX12", "Pocket", "Boxer", "TX12"],
     "212x64": ["X9D+ 2019"],
 };
 export const color = (screen: string) => !!profiles[screen] && !screen.endsWith("x64");
-export function screenOf(name: string) {
+function canonicalModel(name: string) {
     const simplify = (s: string) =>
         s
             .toLowerCase()
             .replace(/^(jumper|radiomaster|flysky|frsky)\s*/, "")
             .replace(/[-_ ]/g, "");
-    return Object.keys(profiles).find((p) => profiles[p].some((n) => simplify(n) === simplify(name))) ?? "";
+    return (
+        Object.values(profiles)
+            .flat()
+            .find((n) => simplify(n) === simplify(name.trim())) ?? ""
+    );
+}
+export function screenOf(name: string) {
+    const model = canonicalModel(name);
+    return Object.keys(profiles).find((p) => profiles[p].includes(model)) ?? "";
 }
 export function background(theme: string, screen: string, entries: Entry[]) {
     const base = `THEMES/${nameForTheme(theme)}/`;
@@ -168,8 +176,7 @@ export async function scan(disk: Disk, report?: (title: string, i: number, total
                 const raw = await disk.read(radio.path);
                 if (raw instanceof Blob) {
                     const cfg = await metadata(raw);
-                    const hint = String(cfg.board ?? cfg.radioType ?? "");
-                    if (screenOf(hint)) model = hint;
+                    model = canonicalModel(String(cfg.board ?? "")) || canonicalModel(String(cfg.radioType ?? ""));
                     language =
                         languages.find((v) => key(v) === key(String(cfg.ttsLanguage ?? cfg.voiceLanguage))) ?? "";
                     theme =
@@ -219,6 +226,7 @@ export async function scan(disk: Disk, report?: (title: string, i: number, total
         warnings,
         audio,
         images,
+        conflict: sizes.size > 1,
         hint: sizes.size === 1 ? [...sizes][0] : "",
     };
 }

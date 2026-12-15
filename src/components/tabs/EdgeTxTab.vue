@@ -73,9 +73,17 @@
                             <UButton v-if="r.info" size="sm" color="neutral" variant="ghost" @click="disconnect"
                                 >断开</UButton
                             >
-                            <span v-if="!r.screen && (r.info?.hint || r.info?.model)"
-                                >推测 {{ r.info.model }} {{ r.info.hint }}，请确认</span
-                            >
+                            <span v-if="r.info && !r.manual" class="text-sm text-muted">
+                                {{
+                                    r.info.conflict
+                                        ? "屏幕信息冲突，请手动选择"
+                                        : r.model
+                                          ? "已自动识别型号"
+                                          : r.screen
+                                            ? "已匹配屏幕，请确认型号"
+                                            : "未识别型号，请手动选择"
+                                }}
+                            </span>
                         </div>
                         <div class="etx-row">
                             <label
@@ -118,6 +126,7 @@
                         <nav aria-label="EdgeTX">
                             <button
                                 v-for="(title, i) in sections"
+                                v-show="!r.monochrome || ![2, 3].includes(i)"
                                 :key="title"
                                 :class="{ active: r.current === i }"
                                 :aria-current="r.current === i ? 'page' : undefined"

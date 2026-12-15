@@ -153,6 +153,14 @@ describe("media and profiles", () => {
         const disk = await Card.open(handle as unknown as Parameters<typeof Card.open>[0]);
         expect(disk.scope).toBe(expected);
     });
+    it("recognizes the GX12 board identifier and rejects contradictory screen evidence", async () => {
+        const config = { path: "RADIO/radio.yml", data: bytes("board: gx12") };
+        expect(await scan(new Imported([config]))).toMatchObject({ model: "GX12", hint: "128x64", conflict: false });
+        const header = new Uint32Array([0x474e5089, 0x0a1a0a0d, 0x0d000000, 0x52444849, 0xe0010000, 0x40010000]);
+        expect(
+            await scan(new Imported([config, { path: "IMAGES/splash.png", data: new Blob([header]) }])),
+        ).toMatchObject({ hint: "", conflict: true });
+    });
     it("maps the default theme name from radio.yml without theme.yml", async () => {
         const disk = new Imported([
             { path: "THEMES/EdgeTX", data: "dir" },

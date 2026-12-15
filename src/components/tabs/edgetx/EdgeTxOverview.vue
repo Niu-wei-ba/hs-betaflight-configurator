@@ -67,8 +67,10 @@
                 }}</strong>
                 <span>SD 资源 {{ r.info.version || "未知" }} · 不代表固件版本</span>
                 <span
-                    >{{ r.info.languages.length }} 个语言目录 · {{ r.info.themes.length }} 套主题 ·
-                    {{ models }} 张模型图</span
+                    >{{ r.info.languages.length }} 个语言目录
+                    <template v-if="!r.monochrome"
+                        >· {{ r.info.themes.length }} 套主题 · {{ models }} 张模型图</template
+                    ></span
                 >
             </div>
             <div class="etx-grid">
@@ -77,7 +79,7 @@
                     <EdgeTxPreview v-if="hello" :path="hello" />
                     <p v-else>未选择语言或未找到 hello.wav</p>
                 </div>
-                <div class="etx-panel">
+                <div v-if="!r.monochrome" class="etx-panel">
                     <h3>开机画面</h3>
                     <EdgeTxPreview v-if="splash" :path="splash" />
                     <p v-else>未发现自定义开机图</p>
@@ -95,6 +97,7 @@
         <div class="etx-actions">
             <button
                 v-for="(item, i) in shortcuts"
+                v-show="!r.monochrome || i === 0 || i >= 4"
                 :key="item[0]"
                 :disabled="
                     (!r.can(item[2]) && i < 4) || (!!r.screen && !r.isColor && i > 0 && i < 4) || (i === 5 && !r.info)

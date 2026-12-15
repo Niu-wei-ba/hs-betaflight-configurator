@@ -113,7 +113,20 @@ export const useRadio = defineStore("edgetx", () => {
             if (session === id) busy.value = "";
         }
     }
+    const manual = ref(false);
+    const monochrome = computed(() => !!screen.value && !isColor.value);
+    function detect(result: Awaited<ReturnType<typeof scan>>) {
+        info.value = result;
+        if (manual.value || modified.value) return;
+        model.value = result.conflict ? "" : result.model;
+        screen.value = result.hint;
+        if (monochrome.value) {
+            category.value = "语音包";
+            if ([2, 3].includes(current.value)) current.value = 0;
+        }
+    }
     function reset() {
+        manual.value = false;
         session++;
         disk.value = new Imported();
         info.value = undefined;
@@ -143,7 +156,7 @@ export const useRadio = defineStore("edgetx", () => {
         const target = disk.value;
         const result = await scan(target, progress);
         if (target !== disk.value) return;
-        info.value = result;
+        detect(result);
         language.value =
             result.languages.find((l) => l === language.value) ||
             result.language ||
@@ -163,7 +176,7 @@ export const useRadio = defineStore("edgetx", () => {
             reset();
             disk.value = next;
             message.value = `扫描完成 · ${next.name}`;
-            info.value = result;
+            detect(result);
             path.value = next.scope;
             language.value = result.language || (result.languages.length === 1 ? result.languages[0] : "");
             theme.value = result.theme || (result.themes.length === 1 ? result.themes[0].folder : "");
@@ -192,6 +205,8 @@ export const useRadio = defineStore("edgetx", () => {
             }
             changes.value = changes.value.filter((c) => !/^(THEMES|IMAGES)(\/|$)/i.test(c.path));
         }
+        manual.value = true;
+        if (next && !color(next)) category.value = "语音包";
         model.value = screenOf(value) ? value : "";
         screen.value = screenOf(value) || value;
         image.value = "";
@@ -355,6 +370,8 @@ export const useRadio = defineStore("edgetx", () => {
         info,
         current,
         category,
+        manual,
+        monochrome,
         screen,
         model,
         language,

@@ -23,7 +23,7 @@
     <div class="etx-stack">
         <div class="etx-row">
             <UButton
-                v-for="type in ['语音包', '主题']"
+                v-for="type in r.monochrome ? ['语音包'] : ['语音包', '主题']"
                 :key="type"
                 :variant="kind === type ? 'solid' : 'outline'"
                 @click="kind = type"
@@ -38,7 +38,11 @@
         <div class="etx-row">
             <a href="https://github.com/EdgeTX/edgetx-sdcard-sounds/releases" target="_blank" rel="noopener noreferrer"
                 >官方语音包</a
-            ><a href="https://github.com/EdgeTX/themes/releases/tag/latest" target="_blank" rel="noopener noreferrer"
+            ><a
+                v-if="!r.monochrome"
+                href="https://github.com/EdgeTX/themes/releases/tag/latest"
+                target="_blank"
+                rel="noopener noreferrer"
                 >官方主题合集</a
             >
         </div>
@@ -90,7 +94,7 @@ function refresh() {
     void r.run("正在加载在线资源…", reload, false);
 }
 onMounted(() => {
-    if (r.scope === "THEMES") r.category = "主题";
+    if (!r.monochrome && r.scope === "THEMES") r.category = "主题";
     refresh();
 });
 const labels: Record<string, string> = {
