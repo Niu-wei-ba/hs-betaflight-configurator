@@ -20,31 +20,13 @@
  -->
 
 <template>
-    <div
-        v-if="r.busy || (r.message && !r.error && !r.review && !r.packages.size)"
-        class="etx-notice mb-2 space-y-1"
-        role="status"
-    >
+    <div v-if="r.busy" class="mb-2 space-y-1" role="status">
         <div class="flex items-center gap-2 text-sm">
-            <UIcon
-                :name="r.busy ? 'i-lucide-loader-circle' : 'i-lucide-info'"
-                class="size-4 shrink-0"
-                :class="r.busy ? 'animate-spin text-primary' : 'text-muted'"
-            />
-            <span class="min-w-0 flex-1">{{ r.busy || r.message }}</span>
-            <UButton
-                v-if="!r.busy"
-                size="xs"
-                color="neutral"
-                variant="ghost"
-                icon="i-lucide-x"
-                aria-label="关闭提示"
-                @click="r.message = ''"
-            />
+            <UIcon name="i-lucide-loader-circle" class="size-4 shrink-0 animate-spin text-primary" />
+            <span class="min-w-0 flex-1">{{ r.busy }}</span>
         </div>
-        <p v-if="r.busy && r.review" class="text-sm font-medium">请保持连接，不要拔出 SD 卡或关闭页面。</p>
+        <p v-if="r.review" class="text-sm font-medium">请保持连接，不要拔出 SD 卡或关闭页面。</p>
         <UProgress
-            v-if="r.busy"
             :model-value="r.percent ?? null"
             :status="r.percent !== undefined"
             size="sm"

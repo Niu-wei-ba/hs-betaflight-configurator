@@ -19,7 +19,7 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
-import { computed, ref, shallowRef, watch } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import { saveBackup } from "@/js/edgetx/backup";
 import { defineStore } from "pinia";
 import {
@@ -83,22 +83,10 @@ export const useRadio = defineStore("edgetx", () => {
     const canPick = !!picker();
     const modified = computed(() => changes.value.length > 0);
     let session = 0;
-    const keepNotice = ref(false);
-    watch(current, () => {
-        if (!keepNotice.value) message.value = "";
-    });
-    watch(message, (value, _, cleanup) => {
-        if (!value || keepNotice.value) return;
-        const timer = window.setTimeout(() => {
-            message.value = "";
-        }, 3500);
-        cleanup(() => window.clearTimeout(timer));
-    });
     async function run(label: string, fn: () => Promise<void>, announce = true) {
         if (busy.value) return;
         const id = session;
         percent.value = undefined;
-        keepNotice.value = false;
         busy.value = label;
         error.value = "";
         message.value = "";
@@ -254,7 +242,6 @@ export const useRadio = defineStore("edgetx", () => {
                     },
                 });
                 changes.value = [];
-                keepNotice.value = true;
                 message.value = `备份已保存至 ${target.label}。写入与回读校验完成。请安全弹出磁盘，再在遥控器上重载资源或选择新主题。`;
             });
         } finally {
@@ -265,7 +252,6 @@ export const useRadio = defineStore("edgetx", () => {
                 busy.value = "正在重新扫描 SD 卡…";
                 percent.value = undefined;
                 await refresh().catch(() => {
-                    keepNotice.value = true;
                     message.value = "请重新授权目录并检查备份记录。";
                 });
             }
@@ -291,7 +277,7 @@ export const useRadio = defineStore("edgetx", () => {
     function recoverPath(p: string) {
         const b = backups.value.find((b) => b.items.some((c) => key(c.path) === key(p)));
         if (b) recover(b, p);
-        else error.value = "没有此文件的修改前备份";
+        else error.value = "没有此文件的修改前备份。若已保存备份 ZIP，可在「备份恢复」中导入。";
     }
     function erase(id: string) {
         if (confirm("移除此记录及浏览器中的旧副本？电脑上的 ZIP 会保留。"))

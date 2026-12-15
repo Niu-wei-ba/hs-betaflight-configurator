@@ -700,3 +700,29 @@ body[data-theme="contrast"] {
         }
     }
 }
+
+.etx-toast {
+    position: fixed;
+    top: max(20px, env(safe-area-inset-top));
+    right: 16px;
+    z-index: 10000;
+    pointer-events: auto;
+    width: min(380px, calc(100vw - 32px));
+    overflow-wrap: anywhere;
+    border-radius: 12px;
+    background: var(--surface-100);
+    box-shadow: var(--shadow-xl);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .etx-toast-enter-active,
+    .etx-toast-leave-active {
+        transition:
+            opacity 160ms,
+            transform 160ms;
+    }
+    .etx-toast-enter-from,
+    .etx-toast-leave-to {
+        opacity: 0;
+        transform: translateX(16px);
+    }
+}

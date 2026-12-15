@@ -22,6 +22,22 @@
 <template>
     <BaseTab v-if="isPwaContext()" tab-name="edgetx">
         <div class="etx etx-layout">
+            <Teleport to="#main-wrapper">
+                <Transition name="etx-toast">
+                    <div v-if="notice" :key="notice.id" class="etx-toast" :role="notice.error ? 'alert' : 'status'">
+                        <UAlert
+                            variant="subtle"
+                            :color="notice.error ? 'error' : 'info'"
+                            :icon="notice.error ? 'i-lucide-circle-alert' : 'i-lucide-info'"
+                            :title="notice.error ? '操作提醒' : 'EdgeTX 遥控器'"
+                            :description="notice.text"
+                            :ui="{ description: 'text-sm text-highlighted' }"
+                            close
+                            @update:open="notice = null"
+                        />
+                    </div>
+                </Transition>
+            </Teleport>
             <div class="content_wrapper etx-scroll">
                 <div class="etx-row">
                     <div class="tab_title">EdgeTX 遥控器个性化中心</div>
@@ -166,7 +182,6 @@
                 </fieldset>
             </div>
             <div class="etx-footer">
-                <p v-if="r.error" role="alert" class="etx-error">{{ r.error }}</p>
                 <EdgeTxProgress v-if="!r.review && !r.packages.size" />
                 <div class="etx-row">
                     <strong>待修改 {{ r.changes.length }} 项</strong
@@ -231,7 +246,6 @@
                             ><UCheckbox v-model="ack" :disabled="!!r.busy" />
                             已核对以下重要路径并确认操作，建议先导出完整备份。{{ protectedPaths.join("、") }}</label
                         >
-                        <p v-if="r.error" role="alert" class="etx-error">{{ r.error }}</p>
                         <EdgeTxProgress />
                         <div class="etx-row">
                             <UButton :disabled="!!r.busy" color="neutral" variant="outline" @click="r.review = false"
@@ -286,7 +300,6 @@
                             </label>
                         </div>
                         <EdgeTxProgress />
-                        <p v-if="r.error" role="alert" class="etx-error">{{ r.error }}</p>
                         <div class="etx-row">
                             <UButton
                                 variant="outline"
@@ -328,6 +341,21 @@ const r = useRadio(),
     help = ref(false),
     ack = ref(false),
     selected = ref<string[]>([]);
+const notice = ref<{ id: number; error: boolean; text: string } | null>(null);
+let noticeId = 0;
+watch([() => r.error, () => r.message, () => r.busy], ([error, message, busy]) => {
+    if (busy || (!error && !message)) return;
+    notice.value = { id: ++noticeId, error: !!error, text: error || message };
+    r.error = "";
+    r.message = "";
+});
+watch(notice, (value, _, cleanup) => {
+    if (!value) return;
+    const timer = window.setTimeout(() => {
+        notice.value = null;
+    }, 30000);
+    cleanup(() => window.clearTimeout(timer));
+});
 const icons = [
     "i-lucide-layout-dashboard",
     "i-lucide-audio-lines",
