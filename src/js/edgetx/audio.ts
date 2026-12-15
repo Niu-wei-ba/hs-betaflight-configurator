@@ -45,14 +45,7 @@ export function track(name: string) {
     if (!/^[a-z0-9_-]{1,6}$/i.test(stem)) throw Error("自定义音轨名称限 1–6 个英文字母、数字、短横线或下划线");
     return `${stem}.wav`;
 }
-export function encode(
-    samples: Float32Array,
-    rate: number,
-    volume: number,
-    normalize: boolean,
-    fadeIn: number,
-    fadeOut: number,
-) {
+export function encode(samples: Float32Array, rate: number, volume: number, fadeIn: number, fadeOut: number) {
     const buf = new ArrayBuffer(44 + samples.length * 2);
     const view = new DataView(buf);
     function ascii(offset: number, s: string) {
@@ -73,7 +66,7 @@ export function encode(
     let peak = 0,
         clipped = false;
     for (const x of samples) peak = Math.max(peak, Math.abs(x));
-    const gain = (volume / 100) * (normalize && peak > 0 ? 0.95 / peak : 1);
+    const gain = (volume / 100) * (peak > 0 ? 0.95 / peak : 1);
     for (let i = 0; i < samples.length; i++) {
         const value =
             samples[i] *
@@ -102,7 +95,6 @@ export async function convert(
         volume: number;
         fadeIn: number;
         fadeOut: number;
-        normalize: boolean;
     },
 ) {
     if (!(
@@ -122,5 +114,5 @@ export async function convert(
     node.connect(ctx.destination);
     node.start(0, p.start, seconds);
     const output = await ctx.startRendering();
-    return encode(output.getChannelData(0), p.rate, p.volume, p.normalize, p.fadeIn, p.fadeOut);
+    return encode(output.getChannelData(0), p.rate, p.volume, p.fadeIn, p.fadeOut);
 }

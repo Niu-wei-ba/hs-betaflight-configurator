@@ -169,7 +169,7 @@ describe("media and profiles", () => {
         expect((await scan(disk)).theme).toBe("EdgeTX");
     });
     it("rejects truncated WAV payloads even when fmt looks correct", async () => {
-        const data = encode(new Float32Array(5000), 16000, 100, false, 0, 0).blob;
+        const data = encode(new Float32Array(5000), 16000, 100, 0, 0).blob;
         await expect(packageGroups([{ path: "SOUNDS/cn/SYSTEM/hello.wav", data: data.slice(0, -2) }])).rejects.toThrow(
             /音频/,
         );
@@ -189,8 +189,20 @@ describe("media and profiles", () => {
         expect(background("EdgeTX", "480x320", result.entries)).toBe(p + "background_480x320.png");
         expect(background("EdgeTX", "800x480", result.entries)).toBe(p + "background.png");
     });
+    it.each([
+        [0.02, 100, 0.95],
+        [1, 100, 0.95],
+        [0.1, 50, 0.475],
+        [0, 100, 0],
+    ])("normalizes peak %s before applying volume %s", async (peak, volume, expected) => {
+        const { blob, clipped } = encode(new Float32Array([-peak, peak]), 16000, volume, 0, 0);
+        const view = new DataView(await blob.arrayBuffer());
+        expect(clipped).toBe(false);
+        expect(view.getInt16(44, true) / 32767).toBeCloseTo(-expected, 4);
+        expect(view.getInt16(46, true) / 32767).toBeCloseTo(expected, 4);
+    });
     it("uses valid mono PCM and clips rather than wrapping signed values", async () => {
-        const { blob, clipped } = encode(new Float32Array([-1, 0, 1]), 32000, 150, false, 0, 0);
+        const { blob, clipped } = encode(new Float32Array([-1, 0, 1]), 32000, 150, 0, 0);
         const view = new DataView(await blob.arrayBuffer());
         expect(clipped).toBe(true);
         expect(view.getInt16(44, true)).toBe(-32767);
@@ -207,7 +219,7 @@ describe("media and profiles", () => {
         expect(voiceLabel("SOUNDS/cn/unknown.wav")).toBe("自定义音轨");
     });
     it("distinguishes system prompt names from custom tracks", async () => {
-        const data = encode(new Float32Array(100), 16000, 100, false, 0, 0).blob;
+        const data = encode(new Float32Array(100), 16000, 100, 0, 0).blob;
         expect(() => track("lowbatt")).toThrow();
         const groups = await packageGroups([{ path: "SOUNDS/cn/SYSTEM/lowbatt.wav", data }]);
         expect(groups.size).toBe(1);

@@ -150,7 +150,6 @@
                         >音量 {{ p.volume }}%
                         <USlider aria-label="音量" class="w-40" v-model="p.volume" :min="0" :max="300"
                     /></label>
-                    <label><UCheckbox v-model="p.normalize" />归一化</label>
                     <label>淡入 ms<UInput class="w-24" v-model.number="p.fadeIn" type="number" min="0" /></label>
                     <label>淡出 ms<UInput class="w-24" v-model.number="p.fadeOut" type="number" min="0" /></label>
                     <label
@@ -219,7 +218,7 @@ const source = shallowRef<AudioBuffer>(),
     wave = ref<HTMLCanvasElement>(),
     meta = ref(""),
     processed = ref("");
-const p = reactive({ start: 0, end: 0, volume: 100, normalize: false, rate: 16000, fadeIn: 0, fadeOut: 0 });
+const p = reactive({ start: 0, end: 0, volume: 100, rate: 16000, fadeIn: 0, fadeOut: 0 });
 const { state, start, pause, stop } = useRecording(load);
 let serial = 0;
 function release() {
