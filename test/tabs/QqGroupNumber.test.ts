@@ -21,8 +21,8 @@ describe("QQ group contact", () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
         const { app, container, button } = await checkCopy(writeText);
         try {
-            expect(container.textContent).toContain("942085532");
-            expect(writeText).toHaveBeenCalledExactlyOnceWith("942085532");
+            expect(container.textContent).toContain("246394669");
+            expect(writeText).toHaveBeenCalledExactlyOnceWith("246394669");
             expect(button.textContent).toContain("已复制");
             expect(container.querySelector('[role="status"]')!.textContent).toBe("群号已复制。");
             button.click();
@@ -39,7 +39,7 @@ describe("QQ group contact", () => {
         try {
             expect(button.textContent).toContain("复制群号");
             expect(container.querySelector('[role="status"]')!.textContent).toContain("复制失败");
-            expect(container.textContent).toContain("942085532");
+            expect(container.textContent).toContain("246394669");
         } finally {
             app.unmount();
         }
@@ -49,7 +49,7 @@ describe("QQ group contact", () => {
         const { app, container } = await checkCopy(undefined);
         try {
             expect(container.querySelector('[role="status"]')!.textContent).toContain("请手动复制");
-            expect(container.querySelector("strong")!.textContent).toBe("942085532");
+            expect(container.querySelector("strong")!.textContent).toBe("246394669");
         } finally {
             app.unmount();
         }

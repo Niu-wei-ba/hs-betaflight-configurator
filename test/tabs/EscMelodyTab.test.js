@@ -1193,9 +1193,9 @@ describe("EscMelodyTab", () => {
         const qrCode = dialog.querySelector('img[alt="花生 FPV 官方 QQ 群二维码"]');
         expect(dialog).toBeTruthy();
         expect(dialog.textContent).toContain("音乐投稿");
-        expect(qrCode.getAttribute("src")).toContain("hs-qq-qr");
-        expect(dialog.textContent).toContain("942085532");
-        expect(dialog.querySelector('[aria-label="复制 QQ 群号 942085532"]')).not.toBeNull();
+        expect(qrCode.getAttribute("src")).toContain("hs-qq-246394669");
+        expect(dialog.textContent).toContain("246394669");
+        expect(dialog.querySelector('[aria-label="复制 QQ 群号 246394669"]')).not.toBeNull();
 
         dialog.querySelector('[aria-label="关闭音乐投稿"]').click();
         await nextTick();
