@@ -10,7 +10,7 @@
   "logs": true,
   "license": "花生 FPV 自研 · HSFind",
   "description": "自动记录飞机 GPS 坐标。失联后保留最后有效位置，手机扫码即可打开地图。",
-  "requirements": "面向 EdgeTX 2.12.6，已通过模拟测试，待实机验证。模型需要 GPS 遥测，存在 Sats 传感器时至少需要 4 颗卫星。",
+  "requirements": "适用版本为 EdgeTX 2.12.6。请在当前模型中启用 GPS 遥测。如果遥控器显示卫星数（Sats），至少需要 4 颗卫星才能记录位置。",
   "previews": [
     "128x64",
     "212x64",
