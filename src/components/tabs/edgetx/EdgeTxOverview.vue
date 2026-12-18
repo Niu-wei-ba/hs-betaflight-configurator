@@ -23,9 +23,14 @@
     <div class="etx-stack">
         <section v-if="!r.info" class="etx-welcome">
             <div>
-                <small>EDGETX &nbsp; / &nbsp; SD CARD</small>
+                <small
+                    ><UIcon name="i-lucide-audio-lines" class="etx-wave-icon" aria-hidden="true" />EDGETX &nbsp; /
+                    &nbsp; SD CARD</small
+                >
                 <h2>让遥控器用你的声音开机</h2>
-                <p>连接 USB 数据线，在遥控器上选择「USB 存储」，再选择 SD 卡目录。也可使用读卡器或电脑上的备份。</p>
+                <p>
+                    连接 USB 数据线，在遥控器上选择「USB 存储」，再选择 SD 卡目录。<br />也可使用读卡器或电脑上的备份。
+                </p>
                 <div class="etx-row">
                     <UButton v-if="r.canPick" size="lg" icon="i-lucide-folder-open" @click="r.connect"
                         >连接遥控器</UButton
@@ -36,29 +41,15 @@
                 <p v-if="!r.canPick">此浏览器可编辑、导出。直接写卡请使用桌面 Chrome 或 Edge。</p>
                 <p class="etx-note">文件留在本机 · 无需登录 · 无需连接飞控</p>
             </div>
-            <svg
-                class="etx-radio"
-                viewBox="0 0 280 182"
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
-                stroke-linejoin="round"
-            >
-                <path d="M123 39V13h34v26M81 43V28h118v15M41 43l-6-22m19 20 6-26m165 26-6-26m19 29 6-22" />
+            <svg class="etx-waves" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true">
                 <path
-                    d="M39 38H241Q255 38 257 56l13 100q0 16-17 16h-27l-19-18H73l-19 18H27q-17 0-17-16L23 56q2-18 16-18Z"
-                    fill="var(--surface-100)"
+                    v-for="i in 18"
+                    :key="i"
+                    :d="`M0 ${140 + 6 * i} C130 ${130 + 9 * i} 115 ${253 - 8 * i} 203 ${151 + 6 * i} S410 ${321 - 9 * i} 500 ${175 - i} S570 ${78 + 3 * i} 610 ${91 + 2 * i}`"
+                    :opacity="0.8 - i * 0.034"
                 />
-                <g v-for="x in [65, 215]" :key="x">
-                    <circle :cx="x" cy="85" r="30" />
-                    <circle :cx="x" cy="85" r="22" stroke-dasharray="2 5" />
-                    <circle :cx="x" cy="85" r="9" fill="var(--primary-500)" />
-                    <path :d="'M' + (x - 18) + ' 130h36'" />
-                </g>
-                <rect x="106" y="51" width="68" height="91" rx="6" fill="var(--surface-200)" />
-                <path d="M114 99h6l4-10 5 17 6-36 7 51 6-35 6 13h12" stroke="var(--primary-600)" stroke-width="4" />
             </svg>
+            <img class="etx-radio" src="../../../images/edgetx-radio.png" alt="" width="1402" height="1122" />
         </section>
         <template v-else>
             <div class="etx-row">
