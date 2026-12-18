@@ -2187,7 +2187,7 @@ import {
     validateEscBackup,
 } from "../../js/esc_melody/backups.js";
 import BFClipboard from "../../js/Clipboard.js";
-import qqQrUrl from "../../images/hs-qq-qr.png";
+import qqQrUrl from "../../images/hs-qq-246394669.png";
 import {
     loadLibraryState,
     saveLibraryState,
