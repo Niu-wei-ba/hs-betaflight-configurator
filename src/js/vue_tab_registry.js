@@ -1,3 +1,4 @@
+import { defineAsyncComponent } from "vue";
 import HelpTab from "../components/tabs/HelpTab.vue";
 import DownloadCenterTab from "../components/tabs/DownloadCenterTab.vue";
 import SupportSnapshotTab from "../components/tabs/SupportSnapshotTab.vue";
@@ -35,6 +36,7 @@ import EscMelodyTab from "../components/tabs/EscMelodyTab.vue";
 export const VueTabComponents = {
     help: HelpTab,
     download_center: DownloadCenterTab,
+    edgetx: defineAsyncComponent(() => import("../components/tabs/EdgeTxTab.vue")),
     support_snapshot: SupportSnapshotTab,
     landing: LandingTab,
     ports: PortsTab,
