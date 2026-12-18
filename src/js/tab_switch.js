@@ -1,3 +1,4 @@
+import { canLeaveRadio } from "./edgetx/leave";
 import GUI from "./gui.js";
 import CONFIGURATOR from "./data_storage.js";
 import { i18n } from "./localization.js";
@@ -61,7 +62,7 @@ export function switchTab(tabKey, options = {}) {
     }
 
     const requiresConnection = mode === "connected" || mode === "cli";
-    if (!canSwitchTab(requiresConnection)) {
+    if (!canSwitchTab(requiresConnection) || !canLeaveRadio()) {
         return false;
     }
 

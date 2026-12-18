@@ -26,6 +26,7 @@ class GuiControl {
             "video_tutorials",
             "firmware_flasher",
             "download_center",
+            "edgetx",
             "support_snapshot",
             "preflight",
             "help",

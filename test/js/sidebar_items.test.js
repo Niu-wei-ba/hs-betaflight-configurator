@@ -7,6 +7,7 @@ describe("sidebarItems ordering", () => {
         expect(keys[0]).toBe("landing");
         expect(keys[1]).toBe("video_tutorials");
         expect(keys[2]).toBe("firmware_flasher");
+        expect(keys.slice(3, 5)).toEqual(["download_center", "edgetx"]);
     });
 
     it("lists all required disconnected tabs in the correct relative order", () => {

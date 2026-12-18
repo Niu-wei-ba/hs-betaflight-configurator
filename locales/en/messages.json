@@ -476,6 +476,9 @@
     "tabFirmwareFlasher": {
         "message": "Firmware Flasher"
     },
+    "tabEdgeTx": {
+        "message": "EdgeTX 遥控器"
+    },
     "tabDownloadCenter": {
         "message": "Download Center"
     },
