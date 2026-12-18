@@ -100,7 +100,7 @@
                 v-show="!r.monochrome || i === 0 || i >= 4"
                 :key="item[0]"
                 :disabled="
-                    (!r.can(item[2]) && i < 4) || (!!r.screen && !r.isColor && i > 0 && i < 4) || (i === 5 && !r.info)
+                    (!r.can(item[2]) && i < 4) || (!!r.screen && !r.isColor && i > 0 && i < 4) || (i === 6 && !r.info)
                 "
                 @click="go(i)"
             >
@@ -128,6 +128,7 @@ const shortcuts = [
     ["修改开机画面", "power", "IMAGES", "按屏幕尺寸生成 PNG"],
     ["更换模型图片", "image", "IMAGES", "制作透明模型缩略图"],
     ["安装中文语音包", "languages", "", "浏览官方语音与主题"],
+    ["安装 Lua 脚本", "store", "", "在 Lua 商店安装花生寻机"],
     ["备份遥控器", "archive", "", "导出授权目录的完整 ZIP"],
 ];
 function go(i: number) {
@@ -140,7 +141,8 @@ function go(i: number) {
         r.current = 2;
     } else if (i === 4) {
         r.category = "语音包";
-        r.current = 4;
-    } else r.archive([r.scope]);
+        r.current = 5;
+    } else if (i === 5) r.current = 4;
+    else r.archive([r.scope]);
 }
 </script>

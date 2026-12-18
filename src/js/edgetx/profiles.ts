@@ -20,14 +20,14 @@
  */
 
 import { parse } from "yaml";
-import { key, leaf, join, walk, type Disk, type Entry } from "./filesystem";
+import { key, leaf, join, walk, type Disk, type Entry, type Edit } from "./filesystem";
 
 export const profiles: Record<string, string[]> = {
     "480x320": ["T15 Pro", "TX15", "T15", "PL18"],
     "480x272": ["TX16S", "TX16S MKII", "T16", "T18"],
     "800x480": ["TX16S MK3"],
     "320x480": ["EL18", "NV14"],
-    "320x240": ["PA01"],
+    "320x240": ["PA01", "GX10"],
     "128x64": ["GX12", "Pocket", "Boxer", "TX12"],
     "212x64": ["X9D+ 2019"],
 };
@@ -140,18 +140,46 @@ export async function themeInfo(disk: Disk, folder: string, entries: Entry[]): P
 }
 export const releaseOK = (v: string) => /^2\.(10|11|12)(\.\d+)?$/.test(v);
 export const resources = ["SOUNDS", "IMAGES", "THEMES"];
-export async function scan(disk: Disk, report?: (title: string, i: number, total: number) => void) {
-    const root = disk.scope ? [{ path: disk.scope, dir: true, size: 0 }] : await disk.list("");
-    const find = (p: string) => root.find((f) => key(f.path) === key(p));
-    const entries = [...root];
-    const warnings: string[] = [];
-    for (const r of resources) {
-        const e = find(r);
-        if (e?.dir) entries.push(...(await walk(disk, e.path)));
+type Report = (title: string, i: number, total: number) => void;
+type IndexedEntry = Entry & { validWav?: boolean; dimensions?: string };
+
+async function radioSettings(disk: Disk, folder?: Entry) {
+    const result = { model: "", radioVersion: "", language: "", theme: "", warning: "" };
+    if (!folder?.dir) return result;
+    const radio = (await disk.list(folder.path)).find((e) => /^radio\.ya?ml$/i.test(leaf(e.path)));
+    if (!radio) return result;
+    try {
+        const raw = await disk.read(radio.path);
+        if (raw instanceof Blob) {
+            const cfg = await metadata(raw);
+            if (/^\d+\.\d+\.\d+$/.test(String(cfg.semver))) result.radioVersion = String(cfg.semver);
+            result.model = canonicalModel(String(cfg.board ?? "")) || canonicalModel(String(cfg.radioType ?? ""));
+            result.language = String(cfg.ttsLanguage ?? cfg.voiceLanguage ?? "");
+            result.theme = String(cfg.selectedTheme ?? cfg.themeName ?? cfg.theme ?? "");
+        }
+    } catch {
+        result.warning = "无法识别遥控器设置，请手动确认。";
     }
-    const versionFile = find("edgetx.sdcard.version");
-    const ver = versionFile ? await disk.read(versionFile.path) : null;
-    const version = ver instanceof Blob ? (await ver.slice(0, 64).text()).trim() : "";
+    return result;
+}
+
+type CachedProfile = { settings: Awaited<ReturnType<typeof radioSettings>>; version: string; themes: Theme[] };
+async function profile(
+    disk: Disk,
+    entries: IndexedEntry[],
+    report?: Report,
+    previous?: CachedProfile,
+    changed = new Map<string, Edit["data"]>(),
+) {
+    const find = (p: string) => entries.find((e) => key(e.path) === key(p));
+    const read = (path: string) => changed.get(key(path)) ?? disk.read(path);
+    const warnings: string[] = [];
+    let version = previous?.version ?? "";
+    if (!previous || changed.has("edgetx.sdcard.version")) {
+        const versionFile = find("edgetx.sdcard.version");
+        const ver = versionFile ? await read(versionFile.path) : null;
+        version = ver instanceof Blob ? (await ver.slice(0, 64).text()).trim() : "";
+    }
     const known = !!version || ["RADIO", "MODELS", ...resources].filter((x) => find(x)?.dir).length >= 2;
     const folders = (r: string) =>
         entries
@@ -159,59 +187,63 @@ export async function scan(disk: Disk, report?: (title: string, i: number, total
             .map((e) => leaf(e.path));
     const languages = folders("SOUNDS");
     const themes: Theme[] = [];
+    const changedThemes = new Set(
+        [...changed.keys()].filter((p) => p.startsWith("themes/")).map((p) => p.split("/")[1]),
+    );
     for (const name of folders("THEMES")) {
+        if (previous && !changedThemes.has(key(name))) {
+            const saved = previous.themes.find((t) => t.folder === name);
+            if (saved) themes.push(saved);
+            else warnings.push(`${name} 主题配置无法读取`);
+            continue;
+        }
         try {
             themes.push(await themeInfo(disk, name, entries));
         } catch {
             warnings.push(`${name} 主题配置无法读取`);
         }
     }
-    let model = "",
-        language = "",
-        theme = "";
-    if (find("RADIO")?.dir) {
-        const radio = (await disk.list(find("RADIO")!.path)).find((e) => /^radio\.ya?ml$/i.test(leaf(e.path)));
-        if (radio)
-            try {
-                const raw = await disk.read(radio.path);
-                if (raw instanceof Blob) {
-                    const cfg = await metadata(raw);
-                    model = canonicalModel(String(cfg.board ?? "")) || canonicalModel(String(cfg.radioType ?? ""));
-                    language =
-                        languages.find((v) => key(v) === key(String(cfg.ttsLanguage ?? cfg.voiceLanguage))) ?? "";
-                    theme =
-                        themes.find((t) =>
-                            [t.folder, t.name].includes(String(cfg.selectedTheme ?? cfg.themeName ?? cfg.theme)),
-                        )?.folder ?? "";
-                }
-            } catch {
-                warnings.push("无法识别遥控器设置，请手动确认。");
-            }
-    }
+    const settings =
+        !previous || [...changed.keys()].some((p) => /^radio(?:\/radio\.ya?ml)?$/.test(p))
+            ? await radioSettings(disk, find("RADIO"))
+            : previous.settings;
+    const { model, radioVersion } = settings;
+    if (settings.warning) warnings.push(settings.warning);
+    const language = languages.find((l) => key(l) === key(settings.language)) ?? "";
+    const theme = themes.find((t) => [t.folder, t.name].includes(settings.theme))?.folder ?? "";
     const sizes = new Set<string>();
     const images = entries.filter((e) => !e.dir && /^(IMAGES\/|THEMES\/[^/]+\/background).*\.png$/i.test(e.path));
     for (const e of images) {
-        const f = await disk.read(e.path);
-        if (!(f instanceof Blob)) continue;
-        const size = pngSize(new DataView(await f.slice(0, 24).arrayBuffer()));
+        if (e.dimensions === undefined) {
+            const f = await read(e.path);
+            if (!(f instanceof Blob)) continue;
+            e.dimensions = pngSize(new DataView(await f.slice(0, 24).arrayBuffer()));
+        }
+        const size = e.dimensions;
         if (!size || (/background_(\d+x\d+)\.png$/i.exec(e.path)?.[1] ?? size) !== size)
             warnings.push(`图片尺寸异常 ${e.path}`);
         if (color(size) && /\/(background|splash|shutdown)\.png$/i.test(e.path)) sizes.add(size);
     }
     const audio = entries.filter((e) => !e.dir && /^SOUNDS\/.*\.wav$/i.test(e.path));
-    for (let i = 0; i < audio.length; i += 10) {
-        report?.("检查语音", i, audio.length);
+    const unchecked = audio.filter((e) => e.validWav === undefined);
+    for (let i = 0; i < unchecked.length; i += 10) {
+        report?.("检查语音", i, unchecked.length);
         await Promise.all(
-            audio.slice(i, i + 10).map(async (e) => {
-                const f = await disk.read(e.path);
-                if (f instanceof Blob && !wavInfo(new DataView(await f.slice(0, 4096).arrayBuffer()), f.size)?.valid)
-                    warnings.push(`音频格式异常 ${e.path}`);
+            unchecked.slice(i, i + 10).map(async (e) => {
+                const f = await read(e.path);
+                e.validWav =
+                    f instanceof Blob && !!wavInfo(new DataView(await f.slice(0, 4096).arrayBuffer()), f.size)?.valid;
             }),
         );
     }
+    if (unchecked.length) report?.("检查语音", unchecked.length, unchecked.length);
+    const tracks = new Set<string>();
+    for (const e of audio) {
+        tracks.add(key(e.path));
+        if (!e.validWav) warnings.push(`音频格式异常 ${e.path}`);
+    }
     for (const l of languages)
-        if (!audio.some((e) => key(e.path) === key(join(`SOUNDS/${l}`, "SYSTEM/hello.wav"))))
-            warnings.push(`${l} 缺少开机语音`);
+        if (!tracks.has(key(join(`SOUNDS/${l}`, "SYSTEM/hello.wav")))) warnings.push(`${l} 缺少开机语音`);
     if (screenOf(model)) sizes.add(screenOf(model));
     if (sizes.size > 1) warnings.push("屏幕规格存在冲突，请手动选择。");
     return {
@@ -220,6 +252,8 @@ export async function scan(disk: Disk, report?: (title: string, i: number, total
         language,
         theme,
         version,
+        radioVersion,
+        settings,
         entries,
         languages,
         themes,
@@ -229,4 +263,48 @@ export async function scan(disk: Disk, report?: (title: string, i: number, total
         conflict: sizes.size > 1,
         hint: sizes.size === 1 ? [...sizes][0] : "",
     };
+}
+
+export async function scan(disk: Disk, report?: Report) {
+    const root = disk.scope ? [{ path: disk.scope, dir: true, size: 0 }] : await disk.list("");
+    const entries = [...root];
+    for (const r of resources) {
+        const e = root.find((f) => key(f.path) === key(r));
+        if (e?.dir) entries.push(...(await walk(disk, e.path)));
+    }
+    // Keep validation results local to this card session, even if a disk reuses its entry objects.
+    return profile(
+        disk,
+        entries.map((e) => ({ path: e.path, dir: e.dir, size: e.size })),
+        report,
+    );
+}
+
+export async function updateScan(
+    disk: Disk,
+    previous: Awaited<ReturnType<typeof scan>>,
+    verified: Edit[],
+    report?: Report,
+) {
+    const changed = new Map<string, Edit["data"]>();
+    const index = new Map(previous.entries.map((e) => [key(e.path), e]));
+    for (const { path, data } of verified) {
+        const id = key(path);
+        if (id.includes("/") && !/^(sounds|images|themes|radio)\//.test(id)) continue;
+        changed.set(id, data);
+        if (data === null) index.delete(id);
+        else if (!id.startsWith("radio/")) {
+            index.set(id, {
+                path: index.get(id)?.path ?? path,
+                dir: data === "dir",
+                size: data instanceof Blob ? data.size : 0,
+            });
+        }
+    }
+    const entries = [...index.values()];
+    if (
+        ![...changed.keys()].some((p) => /^(sounds|images|themes|radio|models)(\/|$)|^edgetx\.sdcard\.version$/.test(p))
+    )
+        return { ...previous, entries };
+    return profile(disk, entries, report, previous, changed);
 }

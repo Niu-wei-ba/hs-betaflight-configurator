@@ -63,6 +63,10 @@
                             4.
                             使用前建议先导出完整备份。没有写权限时导出新增和替换文件，再按目录复制。删除操作需手动完成。
                         </p>
+                        <p>
+                            5. 在 Lua
+                            商店核对屏幕，点击「一键安装」并选电脑上的备份目录。写入后按脚本说明在模型上启用。卸载前先解除绑定。
+                        </p>
                     </template></UModal
                 >
                 <fieldset :disabled="!!r.busy" class="etx-stack">
@@ -174,8 +178,9 @@
                             </p>
                             <EdgeTxImageEditor v-else-if="r.current === 2" />
                             <EdgeTxThemes v-else-if="r.current === 3" />
-                            <EdgeTxResources v-else-if="r.current === 4" />
-                            <EdgeTxFiles v-else-if="r.current === 5" />
+                            <EdgeTxLuaStore v-else-if="r.current === 4" />
+                            <EdgeTxResources v-else-if="r.current === 5" />
+                            <EdgeTxFiles v-else-if="r.current === 6" />
                             <EdgeTxBackups v-else />
                         </div>
                     </div>
@@ -199,6 +204,47 @@
                     <UButton :disabled="!!r.busy || !r.modified" @click="r.review = true">查看并应用</UButton>
                 </div>
             </div>
+            <UModal
+                :open="!!r.conflict"
+                title="音频文件已更改"
+                description="当前音频与这次写入的版本不同。请试听后选择要保留的版本。"
+                @update:open="
+                    (open) => {
+                        if (!open) r.conflict = undefined;
+                    }
+                "
+            >
+                <template #body>
+                    <div v-if="r.conflict" class="grid gap-4">
+                        <code class="break-all text-sm">{{ r.conflict.path }}</code>
+                        <div v-for="(url, i) in previews" :key="url" class="grid gap-2">
+                            <strong>{{
+                                i ? "备份音频 · " + new Date(r.conflict.time).toLocaleString() : "当前 SD 卡音频"
+                            }}</strong>
+                            <audio
+                                class="w-full"
+                                controls
+                                preload="metadata"
+                                :src="url"
+                                :aria-label="i ? '试听备份音频' : '试听当前音频'"
+                                @play="pauseOther($event)"
+                            />
+                        </div>
+                        <p class="text-sm text-muted">
+                            选择备份音频后会打开修改清单。应用时需选择电脑上的备份位置，保存并校验当前文件后才会写入 SD
+                            卡。
+                        </p>
+                    </div>
+                </template>
+                <template #footer>
+                    <div class="flex w-full flex-wrap justify-end gap-2">
+                        <UButton color="neutral" variant="outline" @click="r.conflict = undefined"
+                            >保留当前音频</UButton
+                        >
+                        <UButton @click="r.useBackupAudio">使用备份音频并核对</UButton>
+                    </div>
+                </template>
+            </UModal>
             <UModal v-model:open="r.review" title="核对修改清单" :dismissible="!r.busy" :close="!r.busy">
                 <template #body>
                     <div class="etx etx-stack">
@@ -329,6 +375,7 @@
 import { computed, ref, watch, onUnmounted, onMounted, defineAsyncComponent } from "vue";
 import EdgeTxProgress from "./edgetx/EdgeTxProgress.vue";
 import BaseTab from "./BaseTab.vue";
+import EdgeTxLuaStore from "./edgetx/EdgeTxLuaStore.vue";
 import EdgeTxOverview from "./edgetx/EdgeTxOverview.vue";
 import { isPwaContext } from "@/js/utils/checkCompatibility";
 import { registerUnsavedChangesForComponent } from "@/js/unsaved_changes";
@@ -347,6 +394,23 @@ const r = useRadio(),
     help = ref(false),
     ack = ref(false),
     selected = ref<string[]>([]);
+const previews = ref<string[]>([]);
+watch(
+    () => r.conflict,
+    (conflict, _, cleanup) => {
+        if (!conflict) return;
+        const urls = [conflict.current, conflict.original].map((file) => URL.createObjectURL(file));
+        previews.value = urls;
+        cleanup(() => urls.forEach((url) => URL.revokeObjectURL(url)));
+    },
+    { immediate: true },
+);
+function pauseOther(event: Event) {
+    const player = event.currentTarget as HTMLAudioElement;
+    player.parentElement?.parentElement?.querySelectorAll("audio").forEach((other) => {
+        if (other !== player) other.pause();
+    });
+}
 const notice = ref<{ id: number; error: boolean; text: string } | null>(null);
 let noticeId = 0;
 watch([() => r.error, () => r.message, () => r.busy], ([error, message, busy]) => {
@@ -367,6 +431,7 @@ const icons = [
     "i-lucide-audio-lines",
     "i-lucide-image",
     "i-lucide-palette",
+    "i-lucide-store",
     "i-lucide-cloud-download",
     "i-lucide-folder-open",
     "i-lucide-history",

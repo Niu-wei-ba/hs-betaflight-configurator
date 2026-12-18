@@ -37,6 +37,7 @@ import {
     type Edit,
 } from "@/js/edgetx/filesystem";
 import {
+    AudioConflict,
     apply,
     plan,
     restore,
@@ -47,11 +48,20 @@ import {
     type Change,
     type Status,
 } from "@/js/edgetx/changes";
-import { color, releaseOK, scan, screenOf } from "@/js/edgetx/profiles";
+import { color, releaseOK, scan, screenOf, updateScan } from "@/js/edgetx/profiles";
 import { exportZip, fromFiles, unpack, packageGroups } from "@/js/edgetx/archive";
 import { useConnectionStore } from "@/stores/connection";
 
-export const sections = ["设备概览", "语音管理", "图片管理", "主题管理", "在线资源", "文件管理", "备份恢复"];
+export const sections = [
+    "设备概览",
+    "语音管理",
+    "图片管理",
+    "主题管理",
+    "Lua 商店",
+    "在线资源",
+    "文件管理",
+    "备份恢复",
+];
 export const useRadio = defineStore("edgetx", () => {
     const disk = shallowRef<Disk>(new Imported());
     const info = shallowRef<Awaited<ReturnType<typeof scan>>>();
@@ -83,6 +93,23 @@ export const useRadio = defineStore("edgetx", () => {
     const entries = computed(() => info.value?.entries ?? []);
     const canPick = !!picker();
     const modified = computed(() => changes.value.length > 0);
+    const conflict = shallowRef<AudioConflict>();
+    function useBackupAudio() {
+        const audio = conflict.value;
+        if (!audio) return;
+        conflict.value = undefined;
+        return run(
+            "核对当前音频…",
+            async () => {
+                const target = disk.value;
+                const pending = await audio.prepare(target, changes.value);
+                if (target !== disk.value) return;
+                changes.value = pending;
+                review.value = true;
+            },
+            false,
+        );
+    }
     let session = 0;
     async function run(label: string, fn: () => Promise<void>, announce = true) {
         if (busy.value) return;
@@ -96,7 +123,8 @@ export const useRadio = defineStore("edgetx", () => {
             if (announce && id === session && !error.value && !message.value)
                 message.value = `${label.replace(/…+$/, "")} · 已完成`;
         } catch (e) {
-            if (id === session && (e as Error).name === "AbortError") message.value = "已取消操作";
+            if (id === session && e instanceof AudioConflict) conflict.value = e;
+            else if (id === session && (e as Error).name === "AbortError") message.value = "已取消操作";
             else if (id === session) error.value = (e as Error).message || String(e);
         } finally {
             if (session === id) busy.value = "";
@@ -116,6 +144,7 @@ export const useRadio = defineStore("edgetx", () => {
     }
     function reset() {
         manual.value = false;
+        conflict.value = undefined;
         session++;
         disk.value = new Imported();
         info.value = undefined;
@@ -141,9 +170,12 @@ export const useRadio = defineStore("edgetx", () => {
         busy.value = `${title} ${i} / ${total}`;
         percent.value = (100 * i) / total;
     }
-    async function refresh() {
+    async function refresh(verified?: Edit[]) {
         const target = disk.value;
-        const result = await scan(target, progress);
+        const result =
+            verified && info.value
+                ? await updateScan(target, info.value, verified, progress)
+                : await scan(target, progress);
         if (target !== disk.value) return;
         detect(result);
         language.value =
@@ -162,7 +194,9 @@ export const useRadio = defineStore("edgetx", () => {
             const next = await load();
             const result = await scan(next, progress);
             if (id !== session) return;
+            const shopping = current.value === 4;
             reset();
+            if (shopping) current.value = 4;
             disk.value = next;
             message.value = `扫描完成 · ${next.name}`;
             detect(result);
@@ -215,11 +249,16 @@ export const useRadio = defineStore("edgetx", () => {
         statuses.value = [...records.values(), ...(await progressList().catch(() => []))];
     }
     async function commit() {
-        if (!modified.value || !(disk.value instanceof Card)) return;
+        await write(changes.value);
+    }
+    async function write(items: Change[], operation?: string) {
+        if (!items.length || !(disk.value instanceof Card)) throw Error("请重新连接 SD 卡并检查修改清单");
         const card = disk.value;
         const conn = useConnectionStore();
         if (conn.connectLock || conn.connectionValid) throw Error("请先断开飞控");
         let started = false;
+        let verified: Edit[] | undefined;
+        let completed = 0;
         conn.connectLock = true;
         try {
             const target = await card.backupTarget();
@@ -232,29 +271,41 @@ export const useRadio = defineStore("edgetx", () => {
                     busy.value = s;
                     percent.value = n;
                 };
-                await apply(card, changes.value, report, {
+                verified = await apply(card, items, report, {
                     async save(b) {
                         await saveBackup(b, await target.create(), report);
                         started = true;
                         recent.unshift({ ...b, name: `${b.name} · ${target.label}` });
                     },
                     async record(state) {
+                        completed = state.done;
                         records.set(state.id, state);
                     },
                 });
-                changes.value = [];
-                message.value = `备份已保存至 ${target.label}。写入与回读校验完成。请安全弹出磁盘，再在遥控器上重载资源或选择新主题。`;
+                if (!operation) changes.value = [];
+                message.value = operation
+                    ? `${operation}完成，已回读校验。备份已保存至 ${target.label}。`
+                    : `备份已保存至 ${target.label}。写入与回读校验完成。请安全弹出磁盘，再在遥控器上重载资源或选择新主题。`;
             });
         } finally {
             conn.connectLock = false;
             review.value = false;
-            if (started) {
+            if (started && card === disk.value) {
                 await loadBackups().catch(() => {});
-                busy.value = "正在重新扫描 SD 卡…";
+                busy.value = "正在更新文件列表…";
                 percent.value = undefined;
-                await refresh().catch(() => {
-                    message.value = "请重新授权目录并检查备份记录。";
-                });
+                try {
+                    if (!verified) {
+                        // A failed write may have created a partial file. Only reconcile attempted paths.
+                        verified = [];
+                        for (const { path } of items.slice(0, completed + 1)) {
+                            verified.push({ path, data: await card.read(path) });
+                        }
+                    }
+                    if (card === disk.value) await refresh(verified);
+                } catch {
+                    message.value = "文件列表更新失败，请重新扫描并检查备份记录。";
+                }
             }
         }
     }
@@ -262,14 +313,15 @@ export const useRadio = defineStore("edgetx", () => {
         void run("校验备份…", async () => {
             if (!live.value) throw Error("请先连接目标 SD 卡");
             if (!confirm(`从 ${b.name} 恢复到 ${disk.value.name}？请确认是同一张卡。`)) return;
-            if (modified.value && !confirm("恢复前会清空当前待修改清单，是否继续？")) return;
+
             const target = disk.value;
             const undo = await restore(target, b, only);
             if (!undo.length) {
                 message.value = "文件已经是备份前的状态";
                 return;
             }
-            const pending = await plan(target, undo);
+            if (!only && modified.value && !confirm("恢复前会清空当前待修改清单，是否继续？")) return;
+            const pending = await plan(target, undo, only ? changes.value : []);
             if (target !== disk.value) return;
             changes.value = pending;
             review.value = modified.value;
@@ -354,6 +406,8 @@ export const useRadio = defineStore("edgetx", () => {
         await stage(edits);
     }
     return {
+        conflict,
+        useBackupAudio,
         disk,
         info,
         current,
@@ -395,6 +449,7 @@ export const useRadio = defineStore("edgetx", () => {
         queue,
         loadBackups,
         commit,
+        write,
         recover,
         recoverPath,
         erase,

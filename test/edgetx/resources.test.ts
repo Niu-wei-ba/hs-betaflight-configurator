@@ -22,7 +22,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from "vitest";
 import { zipSync } from "fflate";
-import { apply, plan, restore, type Backup, type Status } from "@/js/edgetx/changes";
+import { AudioConflict, apply, plan, restore, type Backup, type Status } from "@/js/edgetx/changes";
 import { Card, checkPath, key, Imported, type Data, type Disk } from "@/js/edgetx/filesystem";
 import { background, scan, screenOf, color, wavInfo } from "@/js/edgetx/profiles";
 import { backupFiles, readBackup } from "@/js/edgetx/backup";
@@ -110,6 +110,29 @@ describe("card transactions", () => {
         expect(records.at(-1)).toMatchObject({ state: "stopped", done: 0 });
         expect(await (fs.get("radio/radio.yml") as Blob).text()).toBe("old");
     });
+    it("previews a conflicting sound without writing and rejects stale choices", async () => {
+        const { disk, fs, log, backups } = drive();
+        const path = "SOUNDS/cn/SYSTEM/hello.wav";
+        for (const dir of ["sounds", "sounds/cn", "sounds/cn/system"]) fs.set(dir, "dir");
+        fs.set(key(path), bytes("original"));
+        await apply(disk, await plan(disk, [{ path, data: bytes("first") }]), vi.fn(), log);
+        fs.set(key(path), bytes("later"));
+        const conflict = await restore(disk, backups[0], path).catch((e: unknown) => e);
+        if (!(conflict instanceof AudioConflict)) throw Error("Expected audio conflict");
+        expect(await conflict.current.text()).toBe("later");
+        expect(await conflict.original.text()).toBe("original");
+        const pending = await conflict.prepare(disk, []);
+        expect(disk.put).toHaveBeenCalledTimes(1);
+        await expect(conflict.prepare(disk, pending)).rejects.toThrow(/同路径/);
+        fs.set(key(path), bytes("another edit"));
+        await expect(conflict.prepare(disk, [])).rejects.toThrow(/文件已变化/);
+        await expect(apply(disk, pending, vi.fn(), log)).rejects.toThrow();
+        expect(disk.put).toHaveBeenCalledTimes(1);
+        fs.set(key(path), bytes("later"));
+        await apply(disk, pending, vi.fn(), log);
+        expect(await (backups[1].items[0].original as Blob).text()).toBe("later");
+        expect(await (fs.get(key(path)) as Blob).text()).toBe("original");
+    });
     it("does not undo files modified since the write", async () => {
         const { disk, log, backups, fs } = drive();
         await apply(disk, await plan(disk, updates), vi.fn(), log);
@@ -186,8 +209,8 @@ describe("media and profiles", () => {
         expect(result.hint).toBe("");
         expect(result.themes[0].name).toBe("EdgeTX Default");
         expect(result.warnings).toHaveLength(3);
-        expect(background("EdgeTX", "480x320", result.entries)).toBe(p + "background_480x320.png");
-        expect(background("EdgeTX", "800x480", result.entries)).toBe(p + "background.png");
+        expect(background("EdgeTX", "480x320", result.entries)).toBe(`${p  }background_480x320.png`);
+        expect(background("EdgeTX", "800x480", result.entries)).toBe(`${p  }background.png`);
     });
     it.each([
         [0.02, 100, 0.95],
@@ -292,7 +315,7 @@ describe.skipIf(!samples)("official release fixtures", () => {
                 ).toEqual([]);
             }
             const bundles = await packageGroups(files);
-            expect(id === "themes" ? bundles.size : bundles.get("SOUNDS/" + id)?.length).toBe(count);
+            expect(id === "themes" ? bundles.size : bundles.get(`SOUNDS/${  id}`)?.length).toBe(count);
         },
         30000,
     );

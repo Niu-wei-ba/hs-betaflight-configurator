@@ -28,7 +28,7 @@
             <UButton
                 @click="
                     r.category = '主题';
-                    r.current = 4;
+                    r.current = 5;
                 "
                 >在线资源</UButton
             >

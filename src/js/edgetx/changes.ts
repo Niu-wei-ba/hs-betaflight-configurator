@@ -19,7 +19,7 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
-import { checkPath, hash, key, parent, under, type Disk, type Data, type Edit } from "./filesystem";
+import { isAudioPath, checkPath, hash, key, parent, under, type Disk, type Data, type Edit } from "./filesystem";
 
 export type Change = Edit & { before: string | null; after: string | null; bytes: number };
 export type Snapshot = Change & { original: Data };
@@ -126,6 +126,7 @@ export async function apply(disk: Disk, items: Change[], report: (s: string, pro
         snapshots.push({ ...c, data: null, original });
     }
     await log.save({ id, scope: disk.scope, name: disk.name, time: Date.now(), items: snapshots });
+    const verified: Edit[] = [];
     let done = 0;
     try {
         await log.record({ id, done, state: "writing" });
@@ -133,25 +134,57 @@ export async function apply(disk: Disk, items: Change[], report: (s: string, pro
             report(`写入 ${done + 1} / ${items.length} · ${c.path}`, 50 + (50 * done) / items.length);
             await check(disk, c);
             await disk.put(c.path, c.data);
-            if ((await hash(await disk.read(c.path))) !== c.after) throw Error(`回读校验失败 ${c.path}`);
+            const data = await disk.read(c.path);
+            if ((await hash(data)) !== c.after) throw Error(`回读校验失败 ${c.path}`);
+            verified.push({ path: c.path, data });
             done++;
             report(`回读校验通过 ${done} / ${items.length}`, 50 + (50 * done) / items.length);
             await log.record({ id, done, state: done === items.length ? "complete" : "writing" });
         }
+        return verified;
     } catch (e) {
         const error = String(e);
         await log.record({ id, done, state: "stopped", error }).catch(() => {});
         throw Error(`已完成 ${done} / ${items.length}，请检查备份记录。${error}`);
     }
 }
+export class AudioConflict extends Error {
+    constructor(
+        readonly path: string,
+        readonly current: Blob,
+        readonly original: Blob,
+        readonly time: number,
+        readonly expected: string,
+    ) {
+        super("音频恢复冲突");
+    }
+
+    async prepare(disk: Disk, existing: Change[]) {
+        const pending = await plan(disk, [{ path: this.path, data: this.original }], existing);
+        if (pending.find((c) => key(c.path) === key(this.path))?.before !== this.expected)
+            throw Error("试听期间文件已变化，请重新恢复并核对音频");
+        return pending;
+    }
+}
+
 export async function restore(disk: Disk, b: Backup, only?: string) {
     if (key(b.scope) !== key(disk.scope)) throw Error("请重新选择备份时授权的目录范围");
     const edits: Edit[] = [];
     for (const c of b.items) {
         if (only && key(only) !== key(c.path)) continue;
         if ((await hash(c.original)) !== c.before) throw Error(`备份损坏 ${c.path}`);
-        const current = await hash(await disk.read(c.path));
+        const file = await disk.read(c.path);
+        const current = await hash(file);
         if (current === c.before) continue;
+        if (
+            current !== c.after &&
+            (only || b.items.length === 1) &&
+            current &&
+            file instanceof Blob &&
+            c.original instanceof Blob &&
+            isAudioPath(c.path)
+        )
+            throw new AudioConflict(c.path, file, c.original, b.time, current);
         if (current !== c.after) throw Error(`恢复冲突，请先导出备份单独处理 ${c.path}`);
         edits.push({ path: c.path, data: c.original });
     }
