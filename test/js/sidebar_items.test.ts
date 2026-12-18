@@ -23,10 +23,19 @@ import { describe, expect, it } from "vitest";
 import { sidebarItems, isItemVisible, type SidebarItem } from "../../src/components/sidebar/sidebar_items";
 
 describe("sidebarItems ordering", () => {
-    it("places firmware_flasher at index 1 (immediately after landing)", () => {
+    it("keeps the disconnected navigation in the release order", () => {
         const keys = sidebarItems.map((item) => item.key);
-        expect(keys[0]).toBe("landing");
-        expect(keys[1]).toBe("firmware_flasher");
+        expect(keys.slice(0, 7)).toEqual([
+            "landing",
+            "video_tutorials",
+            "firmware_flasher",
+            "download_center",
+            "edgetx",
+            "preflight",
+            "help",
+        ]);
+        expect(sidebarItems[4]).toMatchObject({ mode: "disconnected", i18n: "tabEdgeTx" });
+        expect(sidebarItems[4].expert).toBeFalsy();
     });
 
     it("lists all required disconnected tabs in the correct relative order", () => {

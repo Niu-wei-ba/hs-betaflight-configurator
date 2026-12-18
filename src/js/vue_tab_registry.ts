@@ -53,6 +53,7 @@ import BlackboxViewerTab from "../components/tabs/BlackboxViewerTab.vue";
 export const VueTabComponents = {
     help: HelpTab,
     landing: LandingTab,
+    edgetx: defineAsyncComponent(() => import("../components/tabs/EdgeTxTab.vue")),
     download_center: defineAsyncComponent(() => import("../components/tabs/DownloadCenterTab.vue")),
     video_tutorials: defineAsyncComponent(() => import("../components/tabs/VideoTutorialsTab.vue")),
     ports: PortsTab,

@@ -9509,6 +9509,9 @@
     "tabVideoTutorials": {
         "message": "Video Tutorials"
     },
+    "tabEdgeTx": {
+        "message": "EdgeTX 遥控器"
+    },
     "tabDownloadCenter": {
         "message": "Download Center"
     }

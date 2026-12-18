@@ -26,6 +26,7 @@ import { ref } from "vue";
 export const DEFAULT_ALLOWED_TABS_WHEN_DISCONNECTED: readonly string[] = [
     "landing",
     "download_center",
+    "edgetx",
     "video_tutorials",
     "firmware_flasher",
     "preflight",

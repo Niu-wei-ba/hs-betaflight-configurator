@@ -19,6 +19,7 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
+import { isPwaContext } from "@/js/utils/checkCompatibility";
 import { computed, inject, type ComputedRef } from "vue";
 import { sidebarItems, isItemVisible } from "./sidebar_items";
 import { useConnectionStore } from "@/stores/connection";
@@ -79,6 +80,7 @@ export function useVisibleTabs(): ComputedRef<SidebarItem[]> {
 
     return computed(() =>
         sidebarItems
+            .filter((item) => item.key !== "edgetx" || isPwaContext())
             .filter((item) => isModeVisible(item.mode))
             .filter((item) => !item.hideInSidebar)
             .filter((item) => isAllowed(item))
