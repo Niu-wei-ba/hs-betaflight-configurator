@@ -229,7 +229,7 @@ import GUI from "../../js/gui";
 import { i18n } from "../../js/localization";
 import { isAndroidNative } from "../../js/AndroidAppUpdate.js";
 import { openVideoTutorials } from "../../js/video_tutorials";
-import qqQrUrl from "../../images/hs-qq-qr.png";
+import qqQrUrl from "../../images/hs-qq-246394669.png";
 import flightViewUrl from "../../images/osd-bg-1.jpg";
 import fieldViewUrl from "../../images/osd-bg-2.png";
 import buckLogoUrl from "../../images/sponsors/buck-logo.png";
