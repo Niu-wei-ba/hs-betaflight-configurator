@@ -1,10 +1,12 @@
 <template>
     <div class="qq-group-contact">
-        <span class="qq-group-contact__number">群号 <strong>942085532</strong></span>
+        <span class="qq-group-contact__number"
+            >群号 <strong>{{ number }}</strong></span
+        >
         <button
             type="button"
             class="qq-group-contact__copy"
-            aria-label="复制 QQ 群号 942085532"
+            :aria-label="`复制 QQ 群号 ${number}`"
             @click="copyGroupNumber"
         >
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -21,6 +23,7 @@
 import { ref } from "vue";
 import BFClipboard from "../../js/Clipboard";
 
+const { number = "942085532" } = defineProps<{ number?: string }>();
 const copied = ref(false);
 const feedback = ref("");
 
@@ -32,7 +35,7 @@ function copyGroupNumber() {
     };
     try {
         BFClipboard.writeText(
-            "942085532",
+            number,
             () => {
                 copied.value = true;
                 feedback.value = "群号已复制。";

@@ -195,7 +195,7 @@
                         <figure class="community-panel__qr">
                             <img :src="qqQrUrl" alt="花生 FPV 官方交流群二维码" />
                             <figcaption>扫码加入交流群</figcaption>
-                            <QqGroupNumber />
+                            <QqGroupNumber number="246394669" />
                         </figure>
                     </aside>
                 </section>
@@ -228,7 +228,7 @@ import { i18n } from "../../js/localization";
 import { hasHostedVersionPicker, placeVersionPicker } from "../../js/versionPicker";
 import { isAndroid } from "../../js/utils/checkCompatibility";
 import { openVideoTutorials } from "../../js/video_tutorials";
-import qqQrUrl from "../../images/hs-qq-qr.png";
+import qqQrUrl from "../../images/hs-qq-246394669.png";
 import flightViewUrl from "../../images/osd-bg-1.jpg";
 import fieldViewUrl from "../../images/osd-bg-2.png";
 import buckLogoUrl from "../../images/sponsors/buck-logo.png";
