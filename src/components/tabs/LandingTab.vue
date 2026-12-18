@@ -195,7 +195,7 @@
                         <figure class="community-panel__qr">
                             <img :src="qqQrUrl" alt="花生 FPV 官方交流群二维码" />
                             <figcaption>扫码加入交流群</figcaption>
-                            <QqGroupNumber number="246394669" />
+                            <QqGroupNumber />
                         </figure>
                     </aside>
                 </section>

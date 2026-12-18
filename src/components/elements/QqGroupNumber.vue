@@ -23,7 +23,7 @@
 import { ref } from "vue";
 import BFClipboard from "../../js/Clipboard";
 
-const { number = "942085532" } = defineProps<{ number?: string }>();
+const number = "246394669";
 const copied = ref(false);
 const feedback = ref("");
 
