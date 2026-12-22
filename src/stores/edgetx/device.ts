@@ -61,7 +61,9 @@ export const sections = [
     "在线资源",
     "文件管理",
     "备份恢复",
+    "遥控器模拟器",
 ];
+export const simulatorSection = sections.indexOf("遥控器模拟器");
 export const useRadio = defineStore("edgetx", () => {
     const disk = shallowRef<Disk>(new Imported());
     const info = shallowRef<Awaited<ReturnType<typeof scan>>>();

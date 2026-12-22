@@ -1,0 +1,242 @@
+/*
+ * This file is part of Betaflight.
+ *
+ * Betaflight is free software. You can redistribute this software
+ * and/or modify this software under the terms of the GNU General
+ * Public License as published by the Free Software Foundation,
+ * either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * Betaflight is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this software.
+ *
+ * If not, see <http://www.gnu.org/licenses/>.
+ */
+.etx-gimbal {
+    --rim: var(--status-widget-background);
+    --metal: var(--scene-overlay-text);
+    --well: var(--status-widget-border);
+    --grip: color-mix(in oklab, var(--well) 55%, var(--scene-background));
+    --mark: var(--status-widget-muted);
+    --axis: color-mix(in srgb, var(--mark) 60%, transparent);
+    --accent: var(--primary-500);
+    --lever: linear-gradient(var(--metal), var(--rim) 45%, var(--grip));
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    max-width: 226px;
+    min-width: 0;
+    width: 100%;
+    margin-inline: auto;
+    user-select: none;
+    color: inherit;
+    font: 600 11px/1.2 var(--font-mono, monospace);
+    letter-spacing: 0.04em;
+
+    & button,
+    & .gimbal-ring,
+    & input {
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    & :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+    & input {
+        min-width: 0;
+        cursor: pointer;
+        appearance: auto;
+        accent-color: var(--accent);
+    }
+    & .gimbal-switches {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-bottom: 9px;
+    }
+    & .gimbal-lever {
+        display: grid;
+        justify-items: center;
+        gap: 5px;
+        cursor: pointer;
+    }
+    & .gimbal-lever span {
+        display: grid;
+        justify-items: center;
+        position: relative;
+        width: 24px;
+        height: 38px;
+        background: linear-gradient(var(--grip), var(--rim)) center / 8px 100% no-repeat;
+        border-radius: 6px;
+        &:has(:focus-visible) {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        &::before {
+            content: "";
+            position: absolute;
+            top: 5px;
+            width: 4px;
+            height: 2px;
+            background: var(--metal);
+            box-shadow: 0 26px var(--metal);
+        }
+        &[data-three="true"]::before {
+            box-shadow:
+                0 13px var(--metal),
+                0 26px var(--metal);
+        }
+        &::after {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 12px;
+            top: calc((1 + var(--position)) * 13px);
+            border-radius: 4px;
+            background:
+                linear-gradient(var(--accent), var(--accent)) center / 10px 2px no-repeat,
+                var(--lever);
+            border: 1px solid var(--grip);
+            box-shadow: 0 1px 2px var(--axis);
+        }
+        & input {
+            position: absolute;
+            z-index: 1;
+            inset: 0;
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            writing-mode: vertical-lr;
+            opacity: 0;
+        }
+    }
+    & .gimbal-controls {
+        display: grid;
+        grid-template-areas: "v ring" ". h";
+        grid-template-columns: 24px minmax(0, 1fr);
+        gap: 5px;
+        align-items: center;
+        justify-items: center;
+        margin-block: 3px;
+    }
+    &[data-side="right"] .gimbal-controls {
+        grid-template-areas: "ring v" "h .";
+        grid-template-columns: minmax(0, 1fr) 24px;
+    }
+    & .gimbal-ring {
+        position: relative;
+        display: grid;
+        grid-area: ring;
+        width: 100%;
+        aspect-ratio: 1;
+        place-items: center;
+        border-radius: 50%;
+        cursor: grab;
+        background:
+            radial-gradient(circle, var(--well) 42%, var(--grip) 58%, transparent 59%),
+            repeating-conic-gradient(var(--mark) 0deg 1deg, var(--well) 1deg 7.5deg);
+        box-shadow:
+            inset 0 0 0 2px var(--rim),
+            inset 0 0 0 4px var(--grip),
+            0 1px 2px var(--metal);
+        &:active {
+            cursor: grabbing;
+        }
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 9%;
+            border-radius: inherit;
+            background:
+                linear-gradient(var(--axis), var(--axis)) center / 1px 100% no-repeat,
+                linear-gradient(var(--axis), var(--axis)) center / 100% 1px no-repeat;
+        }
+    }
+    & .gimbal-well {
+        width: 54%;
+        aspect-ratio: 1;
+        position: relative;
+        border-radius: 12%;
+        outline: 1px solid var(--rim);
+        background: radial-gradient(var(--rim) 0.75px, transparent 1px) center / 16.6667% 16.6667%;
+    }
+    & .gimbal-stick {
+        position: absolute;
+        width: 29%;
+        aspect-ratio: 1;
+        transform: translate(-50%, 50%);
+        border-radius: 50%;
+        background:
+            radial-gradient(circle, var(--well) 15%, transparent 16% 39%, var(--accent) 41% 52%, transparent 54%),
+            repeating-conic-gradient(var(--rim) 0deg 12deg, var(--grip) 12deg 24deg);
+        box-shadow:
+            0 0 0 1px var(--mark),
+            0 3px 6px 2px var(--grip);
+    }
+    & .gimbal-trims {
+        display: flex;
+        grid-area: h;
+        align-items: center;
+        gap: 3px;
+        & button {
+            display: grid;
+            place-items: center;
+            background: var(--surface-300);
+            border: 1px solid var(--surface-500);
+            color: var(--text);
+            font-size: 14px;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            &:hover:not(:disabled) {
+                border-color: var(--accent);
+            }
+            &:active:not(:disabled) {
+                background: var(--accent);
+                color: var(--grip);
+            }
+            &:first-of-type {
+                order: -1;
+            }
+        }
+        &[data-axis="y"] {
+            grid-area: v;
+            flex-direction: column-reverse;
+        }
+    }
+    & .gimbal-slider {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        align-items: center;
+        gap: 6px;
+        & input {
+            width: 100%;
+            height: 19px;
+            margin: 0;
+        }
+    }
+    & :is(button, input):disabled,
+    & [aria-disabled="true"],
+    & .gimbal-lever:has(:disabled) {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .etx-gimbal .gimbal-lever span::after {
+        transition: top 80ms;
+    }
+    .etx-gimbal .gimbal-ring:not(:active) .gimbal-stick {
+        transition:
+            left 100ms ease-out,
+            bottom 100ms ease-out;
+    }
+}

@@ -6,6 +6,19 @@ import type { NuxtUIOptions } from "@nuxt/ui/vite";
 
 export default {
     colorMode: false,
+    icon: {
+        clientBundle: {
+            icons: [
+                "lucide:gamepad-2",
+                "lucide:power",
+                "lucide:volume-x",
+                "lucide:volume-2",
+                "lucide:file-code",
+                "lucide:sliders-horizontal",
+                "lucide:upload",
+            ],
+        },
+    },
     ui: {
         button: {
             slots: {

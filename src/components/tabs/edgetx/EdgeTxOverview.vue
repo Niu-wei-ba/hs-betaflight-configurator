@@ -86,6 +86,10 @@
         </template>
         <h3>快捷操作</h3>
         <div class="etx-actions">
+            <button @click="r.current = simulatorSection">
+                <UIcon name="i-lucide-gamepad-2" /><strong>遥控器模拟器</strong>
+                <span>无需连接真机，直接体验 EdgeTX</span>
+            </button>
             <button
                 v-for="(item, i) in shortcuts"
                 v-show="!r.monochrome || i === 0 || i >= 4"
@@ -103,7 +107,7 @@
 </template>
 <script setup lang="ts">
 import { computed } from "vue";
-import { useRadio } from "@/stores/edgetx/device";
+import { useRadio, simulatorSection } from "@/stores/edgetx/device";
 import { key } from "@/js/edgetx/filesystem";
 import EdgeTxPick from "./EdgeTxPick.vue";
 import EdgeTxPreview from "./EdgeTxPreview.vue";

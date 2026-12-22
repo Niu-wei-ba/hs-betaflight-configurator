@@ -1,0 +1,166 @@
+/*
+ * This file is part of Betaflight.
+ *
+ * Betaflight is free software. You can redistribute this software
+ * and/or modify this software under the terms of the GNU General
+ * Public License as published by the Free Software Foundation,
+ * either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * Betaflight is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this software.
+ *
+ * If not, see <http://www.gnu.org/licenses/>.
+ */
+import { mount, enableAutoUnmount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import EdgeTxGimbal from "@/components/tabs/edgetx/EdgeTxGimbal.vue";
+
+enableAutoUnmount(afterEach);
+afterEach(() => vi.useRealTimers());
+
+function controls(side: "left" | "right", throttle: boolean) {
+    const wrapper = mount(EdgeTxGimbal, { props: { side, throttle, disabled: false } });
+    const pad = wrapper.get<HTMLElement>('[aria-label*="摇杆"]');
+    for (const node of [pad.element, ...pad.element.querySelectorAll("*")]) {
+        node.getBoundingClientRect = () => new DOMRect(100, 100, 100, 100);
+    }
+    pad.element.setPointerCapture = () => {};
+    function point(type: string, x: number, y: number, id = 1) {
+        pad.element.dispatchEvent(
+            new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, button: 0, bubbles: true }),
+        );
+    }
+    function last(axis: number) {
+        return wrapper
+            .emitted<[number, number]>("analog")
+            ?.filter(([index]) => index === axis)
+            .at(-1)?.[1];
+    }
+    return { wrapper, pad, point, last };
+}
+
+describe("GX12 controls", () => {
+    it.each([
+        ["left", 0, 1],
+        ["right", 3, 2],
+    ] as const)("retains only the throttle after releasing the %s gimbal", (side, horizontal, vertical) => {
+        const { point, last } = controls(side, true);
+        point("pointerdown", 150, 150);
+        point("pointermove", 1000, -300);
+        expect(last(horizontal)).toBe(4096);
+        expect(last(vertical)).toBe(4096);
+        point("pointerup", 1000, -300);
+        expect(last(horizontal)).toBe(2048);
+        expect(last(vertical)).toBe(4096);
+    });
+
+    it("ignores a second touch and recenters both axes on cancellation", () => {
+        const { point, last } = controls("right", false);
+        point("pointerdown", 20, 20);
+        point("pointerdown", 300, 300, 2);
+        point("pointerup", 300, 300, 2);
+        expect([last(3), last(2)]).toEqual([0, 4096]);
+        point("pointercancel", 20, 20);
+        point("pointermove", 300, 300);
+        expect([last(3), last(2)]).toEqual([2048, 2048]);
+    });
+
+    it("keeps a held horizontal key active when the vertical key is released, until the window loses focus", async () => {
+        const { pad, last } = controls("right", false);
+        await pad.trigger("keydown", { key: "ArrowRight" });
+        await pad.trigger("keydown", { key: "ArrowDown" });
+        await pad.trigger("keyup", { key: "ArrowDown" });
+        expect(last(2)).toBe(2048);
+        expect(last(3)).toBeGreaterThan(2048);
+        window.dispatchEvent(new Event("blur"));
+        expect(last(3)).toBe(2048);
+    });
+
+    it("keeps the switch types and both pairs of analog inputs in board order", async () => {
+        for (const side of ["left", "right"] as const) {
+            const { wrapper } = controls(side, false);
+            const left = side === "left";
+            const names = left ? ["SA", "SB", "SC", "SD"] : ["SE", "SF", "SG", "SH"];
+            for (const name of names) {
+                const input = wrapper.get<HTMLInputElement>(`input[aria-label="${name}"]`);
+                expect(input.element.value).toBe("-1");
+                const twoWay = ["SA", "SD", "SG", "SH"].includes(name);
+                expect(input.element.step).toBe(twoWay ? "2" : "1");
+                await input.setValue(twoWay ? "1" : "0");
+            }
+            expect(wrapper.emitted("switch")).toEqual(
+                left
+                    ? [
+                          [0, 1],
+                          [1, 0],
+                          [2, 0],
+                          [3, 1],
+                      ]
+                    : [
+                          [4, 0],
+                          [5, 0],
+                          [6, 1],
+                          [7, 1],
+                      ],
+            );
+            for (const prefix of ["P", "S"]) {
+                const input = wrapper.get<HTMLInputElement>(`input[aria-label="${prefix}${left ? 1 : 2}"]`);
+                expect(input.element.value).toBe("2048");
+                await input.setValue("1327");
+            }
+            expect(wrapper.emitted("analog")).toEqual(
+                left
+                    ? [
+                          [4, 1327],
+                          [6, 1327],
+                      ]
+                    : [
+                          [5, 1327],
+                          [7, 1327],
+                      ],
+            );
+        }
+    });
+
+    it("does not let a short tap release a second, sustained trim press", async () => {
+        vi.useFakeTimers();
+        const { wrapper } = controls("left", true);
+        const up = wrapper.get('button[aria-label="T3 +"]');
+        await up.trigger("click");
+        vi.advanceTimersByTime(40);
+        await up.trigger("keydown", { key: "Enter" });
+        vi.advanceTimersByTime(300);
+        expect(wrapper.emitted("trim")).toEqual([[3, true]]);
+        await up.trigger("keyup", { key: "Enter" });
+        expect(wrapper.emitted("trim")?.at(-1)).toEqual([3, false]);
+    });
+
+    it("preserves a brief trim press for a scan and cancels a prolonged press when disabled", async () => {
+        vi.useFakeTimers();
+        const { wrapper } = controls("right", true);
+        const up = wrapper.get('button[aria-label="T2 +"]');
+        const down = wrapper.get('button[aria-label="T1 −"]');
+        await up.trigger("keydown", { key: "Enter" });
+        await up.trigger("keyup", { key: "Enter" });
+        vi.advanceTimersByTime(69);
+        expect(wrapper.emitted("trim")).toEqual([[5, true]]);
+        vi.advanceTimersByTime(50);
+        await down.trigger("keydown", { key: " " });
+        vi.advanceTimersByTime(1000);
+        expect(wrapper.emitted("trim")).toEqual([
+            [5, true],
+            [5, false],
+            [6, true],
+        ]);
+        await wrapper.setProps({ disabled: true });
+        vi.runAllTimers();
+        expect(wrapper.emitted("trim")?.at(-1)).toEqual([6, false]);
+    });
+});

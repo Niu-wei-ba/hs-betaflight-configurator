@@ -39,7 +39,7 @@
                 </Transition>
             </Teleport>
             <div class="content_wrapper etx-scroll">
-                <div class="etx-row">
+                <div v-if="!simulating" class="etx-row">
                     <div class="tab_title">EdgeTX 遥控器个性化中心</div>
                     <UButton color="neutral" variant="ghost" icon="i-lucide-book-open" @click="help = !help"
                         >使用教程</UButton
@@ -70,7 +70,7 @@
                     </template></UModal
                 >
                 <fieldset :disabled="!!r.busy" class="etx-stack">
-                    <div class="etx-toolbar">
+                    <div v-if="!simulating" class="etx-toolbar">
                         <div class="etx-row">
                             <UIcon name="i-lucide-hard-drive" /><strong>{{ r.info ? r.disk.name : "未连接" }}</strong>
                             <span v-if="r.live">已授权读取 · 写入前确认</span
@@ -159,15 +159,15 @@
                     <div class="etx-work">
                         <nav aria-label="EdgeTX">
                             <button
-                                v-for="(title, i) in sections"
+                                v-for="i in sectionOrder"
                                 v-show="!r.monochrome || ![2, 3].includes(i)"
-                                :key="title"
+                                :key="i"
                                 :class="{ active: r.current === i }"
                                 :aria-current="r.current === i ? 'page' : undefined"
-                                :disabled="disabled(i)"
+                                :disabled="simulatorSaving || disabled(i)"
                                 @click="r.current = i"
                             >
-                                <UIcon :name="icons[i]" />{{ title }}
+                                <UIcon :name="icons[i]" />{{ sections[i] }}
                             </button>
                         </nav>
                         <div :key="r.current" class="etx-body">
@@ -181,12 +181,13 @@
                             <EdgeTxLuaStore v-else-if="r.current === 4" />
                             <EdgeTxResources v-else-if="r.current === 5" />
                             <EdgeTxFiles v-else-if="r.current === 6" />
+                            <EdgeTxSimulator v-else-if="simulating" @saving="simulatorSaving = $event" />
                             <EdgeTxBackups v-else />
                         </div>
                     </div>
                 </fieldset>
             </div>
-            <div class="etx-footer">
+            <div v-if="!simulating" class="etx-footer">
                 <EdgeTxProgress v-if="!r.review && !r.packages.size" />
                 <div class="etx-row">
                     <strong>待修改 {{ r.changes.length }} 项</strong
@@ -377,9 +378,10 @@ import EdgeTxProgress from "./edgetx/EdgeTxProgress.vue";
 import BaseTab from "./BaseTab.vue";
 import EdgeTxLuaStore from "./edgetx/EdgeTxLuaStore.vue";
 import EdgeTxOverview from "./edgetx/EdgeTxOverview.vue";
+import EdgeTxSimulator from "./edgetx/EdgeTxSimulator.vue";
 import { isPwaContext } from "@/js/utils/checkCompatibility";
 import { registerUnsavedChangesForComponent } from "@/js/unsaved_changes";
-import { useRadio, sections } from "@/stores/edgetx/device";
+import { useRadio, sections, simulatorSection } from "@/stores/edgetx/device";
 import { profiles, color } from "@/js/edgetx/profiles";
 import { sensitive, type Change } from "@/js/edgetx/changes";
 import { sizeLabel, key, leaf, parent, isAudioPath, namePart, join } from "@/js/edgetx/filesystem";
@@ -394,6 +396,8 @@ const r = useRadio(),
     help = ref(false),
     ack = ref(false),
     selected = ref<string[]>([]);
+const simulatorSaving = ref(false);
+const simulating = computed(() => r.current === simulatorSection);
 const previews = ref<string[]>([]);
 watch(
     () => r.conflict,
@@ -426,6 +430,9 @@ watch(notice, (value, _, cleanup) => {
     }, 30000);
     cleanup(() => window.clearTimeout(timer));
 });
+// Keep the simulator beside the overview on narrow screens without renumbering the existing editors.
+const sectionOrder = [...sections.keys()];
+sectionOrder.splice(1, 0, ...sectionOrder.splice(simulatorSection, 1));
 const icons = [
     "i-lucide-layout-dashboard",
     "i-lucide-audio-lines",
@@ -435,6 +442,7 @@ const icons = [
     "i-lucide-cloud-download",
     "i-lucide-folder-open",
     "i-lucide-history",
+    "i-lucide-gamepad-2",
 ];
 const screenOptions = Object.entries(profiles).map(([value, radios]) => [
     { value, label: `${value} · ${color(value) ? "彩屏" : "黑白屏"}` },
@@ -487,9 +495,9 @@ watch(
 watch([() => r.changes, () => r.review], () => {
     ack.value = false;
 });
-registerUnsavedChangesForComponent(() => r.modified || !!r.busy);
+registerUnsavedChangesForComponent(() => r.modified || !!r.busy || simulatorSaving.value);
 function unload(event: BeforeUnloadEvent) {
-    if (r.modified || r.busy) {
+    if (r.modified || r.busy || simulatorSaving.value) {
         event.preventDefault();
         event.returnValue = true;
     }

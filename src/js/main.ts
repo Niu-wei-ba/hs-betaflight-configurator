@@ -43,6 +43,7 @@ import {
     checkUsbSupport,
     isAndroid,
     isNetworkOnlyBrowser,
+    isPwaContext,
 } from "./utils/checkCompatibility";
 import { pinia } from "./pinia_instance";
 import { useNavigationStore } from "../stores/navigation";
@@ -260,6 +261,10 @@ async function startProcess() {
         openDeleteAccountFromLink().catch((err) => {
             console.warn("Failed to open account deletion from link:", err);
         });
+    } else if (isPwaContext() && new URLSearchParams(window.location.search).get("edgetx-simulator") === "1") {
+        const { useRadio, simulatorSection } = await import("../stores/edgetx/device");
+        useRadio(pinia).current = simulatorSection;
+        switchTab("edgetx", { mode: "disconnected" });
     } else {
         switchTab("landing", { mode: "disconnected" });
     }

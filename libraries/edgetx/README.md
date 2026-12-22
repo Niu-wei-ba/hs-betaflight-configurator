@@ -1,0 +1,49 @@
+# EdgeTX GX12 网页模拟器
+
+## 来源与版本
+
+- 上游为 [EdgeTX/edgetx](https://github.com/EdgeTX/edgetx/tree/68d4858c322ae91973daab8df1ef772281c2a13f)，提交 `68d4858c322ae91973daab8df1ef772281c2a13f`。Copyright © EdgeTX 及其贡献者，许可见 [GNU GPL v2](./LICENSE)。发布模拟器时请保留版权和许可声明，并提供对应版本的完整源码、构建脚本和本地修改。
+- [官方 GX12 模块](https://edgetx-simulator.edgetx.workers.dev/edgetx-gx12-simulator.wasm)在本仓库保存为 `edgetx-gx12-simulator.wasm`。文件内版本为 `pre-3.1.0-main`，构建于 2026-12-21，大小 1,500,247 字节，SHA-256 为 `7692851c6c5d9be0c8a5403605dd67a4932a8ee1879216c9e84c5e7b8a442f15`。官方地址随夜间构建更新。地面站通过 Vite 打包本地副本，运行时无需访问上游。
+- 本目录的七个 TypeScript 文件来自同一提交的 [web/src/lib](https://github.com/EdgeTX/edgetx/tree/68d4858c322ae91973daab8df1ef772281c2a13f/web/src/lib)。`wasm-runner.ts` 与 `worker.ts` 启动 WASI 线程，`fs-worker.ts`、`fs-proxy-*.ts` 和 `opfs-backend.ts` 管理虚拟 SD 卡。`aux-serial-stubs.ts` 提供空串口接口。界面和 128×64 单色屏解码由地面站实现。
+
+## 在花生版地面站试用
+
+运行 `npm run dev` 后打开地面站，在「EdgeTX 遥控器」中选择「遥控器模拟器」。也可以在 Web 入口追加 `?edgetx-simulator=1`。本地预览优先使用新版桌面 Chrome 或 Edge。
+
+1. 首次启动会创建 GX12 虚拟卡。此处采用上游的快速启动选项，跳过开机动画、校准和硬件告警。屏幕语言和菜单由该版本固件决定。
+2. 按 MDL 选择模型，再用 PAGE+ 切到 SETUP。用上下滚轮、ENT 和 RTN 修改名称。点击「保存并关机」，固件发出 `sdDone` 后再关闭文件线程。重新开机，核对 LCD 上的模型名。
+3. 按 SYS 选 HSdemo，再按 ENT。拖动摇杆可同时核对脚本与下方通道数据。可导入单个 UTF-8 的 `.lua` 工具或遥测脚本，大小上限为 512 KB。文件名主体支持 1 至 6 个英文字母、数字、短横线或下划线。遥测脚本需在模型内选择。导入仅影响虚拟卡，替换后会移除同名编译缓存。
+4. 无真实射频、GPS 或接收机连接。不要用模拟结果判断实机链路或设备状态。
+
+本地还对上游的 WASI、文件代理和 OPFS 代码补充了严格类型和启动错误处理。文件线程在真正空闲时才让出事件循环，避免模型列表每帧查询 SD 卡时反复等待定时器。虚拟卡的 RADIO 和 MODELS 目录合并连续小写入，读取、截断、同步或关闭会先写回缓冲区。更新时请保留这些差异，使用同一提交的 WASM 和主机接口。
+
+## 从源码构建
+
+在独立目录准备 Git、CMake、Python 3.13、uv 和 WASI SDK 25。按[上游构建说明](https://github.com/EdgeTX/edgetx/blob/68d4858c322ae91973daab8df1ef772281c2a13f/web/README.md#building-wasm-modules)，可通过 `WASI_SDK_PATH` 指定 SDK，也可让脚本自动获取。以下命令只构建 GX12。
+
+```sh
+git clone https://github.com/EdgeTX/edgetx.git
+cd edgetx
+git checkout --detach 68d4858c322ae91973daab8df1ef772281c2a13f
+git submodule update --init --recursive
+uv sync --python 3.13
+. .venv/bin/activate
+FLAVOR=gx12 tools/build-wasm-modules.sh
+shasum -a 256 output/edgetx-gx12-simulator.wasm
+```
+
+构建时间、版本后缀和工具链会影响二进制摘要。要恢复原始字节，请从本仓库对应提交取回文件并核对上面的 SHA-256。
+
+## 托管与维护
+
+在 HTTPS 或 localhost 下运行。以 [Nginx 示例](../../deploy/nginx/betaflight.hs-fpv.com.conf) 的 `/v/2026.12.1/` 为基准，按以下范围配置响应头。CDN 和 Service Worker 也要保留这些响应头。
+
+| 资源 | 响应头 |
+| --- | --- |
+| `edgetx-simulator.html` | `X-Frame-Options: SAMEORIGIN`、`Content-Security-Policy: frame-ancestors 'self'`、`Document-Isolation-Policy: isolate-and-credentialless`、`Cross-Origin-Embedder-Policy: require-corp`、`Cross-Origin-Opener-Policy: same-origin` |
+| `assets/worker-<hash>.js` 和 `assets/fs-worker-<hash>.js` | `Cross-Origin-Embedder-Policy: require-corp`，保留站点默认禁止嵌入策略 |
+| 其余页面 | 保持 `X-Frame-Options: DENY` 和 `Content-Security-Policy: frame-ancestors 'none'` |
+
+嵌入时在模拟器 iframe 上下文确认 `crossOriginIsolated` 为真、`SharedArrayBuffer` 可用。浏览器若不支持子页面独立隔离，可直接在新标签页打开同源的 `edgetx-simulator.html`。虚拟卡位于当前来源的 OPFS 目录 `edgetx-web/hs-gx12`，清除站点数据会一并删除。它不读写真机 SD 卡。
+
+更新上游时应对比 `wasm-runner.ts` 的本地修改，保留通道输出类型、完整模块解析、取消加载和终止 Worker 的处理。同步检查 [运行逻辑](../../src/composables/useEdgeTxRadio.ts) 与 [屏幕和按键映射](../../src/js/edgetx/simulator/radio.ts)。使用仓库指定的 Node.js 版本运行 `npx vitest run test/edgetx/simulator.test.ts`，再执行 `VITE_WEB_BASE_PATH=/v/2026.12.1/ npm run build`。核对两类 Worker 的实际文件名与 Nginx 匹配规则，在浏览器验证开机、菜单、通道、Lua 和关机重启后的模型数据。

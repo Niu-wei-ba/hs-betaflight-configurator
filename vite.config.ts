@@ -158,6 +158,20 @@ function isCycleBreakingImport(warning: { message?: string }) {
     return CYCLE_BREAKING_DYNAMIC_IMPORTS.some((id) => message.includes(`${id} is dynamically imported by`));
 }
 
+// Isolate only the simulator so OAuth popups and external resources in the configurator keep working.
+const simulatorHeaders: Connect.NextHandleFunction = (req, res, next) => {
+    const path = req.url?.split("?")[0];
+    if (path?.endsWith("/edgetx-simulator.html")) {
+        res.setHeader("Document-Isolation-Policy", "isolate-and-credentialless");
+        res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+        res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+    }
+    if (path && /\/(?:fs-)?worker(?:-[\w-]{8}\.js|\.ts)$/.test(path) && req.headers["sec-fetch-dest"] === "worker") {
+        res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+    }
+    next();
+};
+
 export default defineConfig({
     base: webBasePath,
     define: {
@@ -169,6 +183,7 @@ export default defineConfig({
         rollupOptions: {
             input: {
                 main: resolve(import.meta.dirname, "src/index.html"),
+                edgetx_simulator: resolve(import.meta.dirname, "src/edgetx-simulator.html"),
                 receiver_msp: resolve(import.meta.dirname, "src/components/tabs/receiver-msp/receiver_msp.html"),
                 log_window: resolve(import.meta.dirname, "src/components/log/log_window.html"),
             },
@@ -190,6 +205,15 @@ export default defineConfig({
         },
     },
     plugins: [
+        {
+            name: "edgetx-simulator-isolation",
+            configureServer(server) {
+                server.middlewares.use(simulatorHeaders);
+            },
+            configurePreviewServer(server) {
+                server.middlewares.use(simulatorHeaders);
+            },
+        },
         settingsSearchIndexPlugin(),
         vue(),
         ui(nuxtUiViteOptions),
@@ -215,8 +239,9 @@ export default defineConfig({
             registerType: "prompt",
             scope: webBasePath,
             workbox: {
-                cacheId: `betaflight-configurator-${  webBasePath.replace(/[^A-Za-z0-9]+/g, "-")}`,
-                globPatterns: ["**/*.{js,css,html,ico,png,svg,json,mcm,gltf}"],
+                cacheId: `betaflight-configurator-${webBasePath.replace(/[^A-Za-z0-9]+/g, "-")}`,
+                globPatterns: ["**/*.{js,css,html,ico,png,svg,json,mcm,gltf}", "**/edgetx-gx12-simulator-*.wasm"],
+                navigateFallbackDenylist: [/\/edgetx-simulator\.html(?:\?|$)/],
                 // 5MB
                 maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
             },
