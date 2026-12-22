@@ -20,13 +20,24 @@
  -->
 
 <template>
-    <main class="gx" aria-label="RadioMaster GX12 模拟器">
+    <main class="gx" :class="{ 'gx-color': radio.color }" aria-label="RadioMaster 遥控器模拟器">
         <header class="gx-bar">
-            <div class="flex items-center gap-2">
-                <h1>RadioMaster <b>GX12</b></h1>
-                <span class="gx-status" :class="{ online: radio.running }" role="status">{{ radio.status }}</span>
+            <div class="gx-brand">
+                <h1>RadioMaster</h1>
+                <div v-if="radio.supported" class="gx-tabs gx-models" role="group" aria-label="选择模拟机型">
+                    <button
+                        v-for="(profile, id) in radios"
+                        :key="id"
+                        :aria-pressed="radio.model === id"
+                        :disabled="radio.busy"
+                        @click="radio.changeModel(id)"
+                    >
+                        {{ profile.label }} {{ id === "tx16s" ? "彩屏" : "黑白屏" }}
+                    </button>
+                </div>
             </div>
-            <div v-if="radio.supported" class="flex items-center gap-2">
+            <div v-if="radio.supported" class="gx-actions">
+                <span class="gx-status" :class="{ online: radio.running }" role="status">{{ radio.status }}</span>
                 <UButton
                     color="neutral"
                     variant="outline"
@@ -62,7 +73,8 @@
             <section class="gx-console" aria-label="遥控器面板">
                 <EdgeTxGimbal
                     v-for="side in sides"
-                    :key="side"
+                    :key="radio.model + side"
+                    :model="radio.model"
                     :side="side"
                     :throttle="(side === 'left') === leftThrottle"
                     :disabled="!radio.running"
@@ -72,10 +84,23 @@
                 />
                 <div class="gx-center">
                     <div class="gx-topline">
-                        <span>EDGETX</span><span>MODE {{ radio.mode }} · {{ leftThrottle ? "左" : "右" }}手油门</span>
+                        <span>EDGETX</span>
+                        <span v-if="radio.color">480 × 272 · 触控</span
+                        ><span>MODE {{ radio.mode }} · {{ leftThrottle ? "左" : "右" }}手油门</span>
                     </div>
                     <div class="gx-lcd" :class="{ active: radio.running }">
-                        <canvas ref="lcd" width="128" height="64" aria-label="GX12 黑白液晶屏" />
+                        <canvas
+                            ref="lcd"
+                            :width="radio.profile.width"
+                            :height="radio.profile.height"
+                            :aria-label="radio.color ? 'TX16S 彩色触摸屏' : 'GX12 黑白液晶屏'"
+                            @pointerdown="touchStart"
+                            @pointermove="touchMove"
+                            @pointerup="touchEnd"
+                            @pointercancel="touchEnd"
+                            @lostpointercapture="touchEnd"
+                            @contextmenu.prevent
+                        />
                         <div v-if="!radio.running" class="gx-off">
                             <UIcon
                                 :name="radio.busy ? 'i-lucide-loader-circle' : 'i-lucide-power'"
@@ -110,27 +135,30 @@
                             </button>
                         </template>
                     </div>
-                    <div class="gx-aux">
+                    <div class="gx-aux" role="group" :aria-label="radio.color ? '六段开关' : '自定义开关'">
                         <button
                             v-for="i of 6"
                             :key="i"
                             :disabled="!radio.running"
-                            :aria-pressed="!!radio.switches[i - 1]"
-                            @click="radio.setSwitch(i + 7, radio.switches[i - 1] ? -1 : 1)"
+                            :aria-pressed="radio.color ? radio.position === i : !!radio.switches[i - 1]"
+                            @click="radio.auxiliary(i)"
                         >
-                            SW{{ i }}
+                            {{ radio.color ? i : "SW" + i }}
                         </button>
                     </div>
                 </div>
             </section>
             <div class="gx-tip">
-                <span
+                <span v-if="radio.color"
+                    >点屏幕左上角打开菜单，或按 <kbd>SYS</kbd>。按 <kbd>MDL</kbd> 设置模型，<kbd>RTN</kbd> 返回。</span
+                >
+                <span v-else
                     >按 <kbd>MDL</kbd> 选择模型，按 <kbd>PAGE+</kbd> 进入设置。<kbd>▲</kbd> <kbd>▼</kbd> 滚动，<kbd
                         >ENT</kbd
                     >
                     确认，<kbd>RTN</kbd> 返回。</span
                 >
-                <span>离开前请保存并关机。模型只保存在此浏览器。</span>
+                <span>切换机型会自动保存，各机型独立存储。离开前请保存并关机。</span>
             </div>
             <section class="gx-panel">
                 <header class="gx-bar">
@@ -162,7 +190,7 @@
                 <header class="gx-bar">
                     <h2><UIcon name="i-lucide-file-code" />Lua 脚本</h2>
                     <div class="flex flex-wrap items-center gap-2">
-                        <select v-model="kind" aria-label="脚本类型" :disabled="radio.busy">
+                        <select v-if="!radio.color" v-model="kind" aria-label="脚本类型" :disabled="radio.busy">
                             <option value="TOOLS">工具脚本</option>
                             <option value="TELEMETRY">遥测脚本</option>
                         </select>
@@ -178,7 +206,8 @@
                         </UButton>
                     </div>
                 </header>
-                <p v-if="kind === 'TOOLS'">从主屏按 SYS，选中工具后按 ENT。内置 HSdemo 可实时查看四个通道。</p>
+                <p v-if="radio.color">按 SYS，点 Tools → Apps，选择工具脚本。内置 HSdemo 可实时查看四个通道。</p>
+                <p v-else-if="kind === 'TOOLS'">从主屏按 SYS，选中工具后按 ENT。内置 HSdemo 可实时查看四个通道。</p>
                 <p v-else>在模型的遥测显示页选择 Script，再选脚本名。模拟器没有连接真实接收机。</p>
                 <div class="gx-scripts">
                     <code v-for="path in visibleScripts" :key="path">{{ path.split("/").pop() }}</code>
@@ -196,10 +225,10 @@
     </main>
 </template>
 <script setup lang="ts">
-import { computed, reactive, ref, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
+import { computed, reactive, ref, watch, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import EdgeTxGimbal from "./EdgeTxGimbal.vue";
 import { useEdgeTxRadio } from "@/composables/useEdgeTxRadio";
-import type { LuaKind, RadioKey } from "@/js/edgetx/simulator/radio";
+import { radios, touchPoint, type LuaKind, type RadioKey } from "@/js/edgetx/simulator/radio";
 import "@/css/edgetx-simulator.css";
 
 const embedded = window.parent !== window;
@@ -232,6 +261,47 @@ const shortcuts: Record<string, RadioKey> = {
     PageDown: "PAGE+",
 };
 const held = reactive(new Map<RadioKey, { start: number; timer?: number }>());
+
+let contact: { id: number; start: number; timer?: number } | undefined;
+function finishTouch() {
+    if (!contact) return;
+    clearTimeout(contact.timer);
+    contact = undefined;
+    radio.touch();
+}
+function touchStart(event: PointerEvent) {
+    if (!radio.running || !radio.color || event.button !== 0 || !lcd.value) return;
+    if (contact && !contact.timer) return;
+    event.preventDefault();
+    finishTouch();
+    lcd.value.setPointerCapture(event.pointerId);
+    contact = { id: event.pointerId, start: performance.now() };
+    touchMove(event);
+}
+function touchMove(event: PointerEvent) {
+    if (!contact || contact.timer || contact.id !== event.pointerId || !lcd.value) return;
+    radio.touch(touchPoint(lcd.value.getBoundingClientRect(), event.clientX, event.clientY));
+}
+function touchEnd(event: PointerEvent) {
+    if (!contact || contact.id !== event.pointerId || contact.timer) return;
+    // A short mouse click can start and end between two firmware scans.
+    const remaining = 70 - (performance.now() - contact.start);
+    if (event.type === "pointerup" && remaining > 0) contact.timer = window.setTimeout(finishTouch, remaining);
+    else finishTouch();
+}
+watch(
+    () => radio.running,
+    (running) => {
+        if (!running) cancelKeys();
+    },
+);
+watch(
+    () => radio.model,
+    () => {
+        kind.value = "TOOLS";
+        group.value = 0;
+    },
+);
 
 function press(key: RadioKey, event?: PointerEvent) {
     if (!radio.running || (event && event.button !== 0)) return;
@@ -284,6 +354,7 @@ function keyboard(event: KeyboardEvent) {
     }
 }
 function cancelKeys() {
+    finishTouch();
     for (const key of held.keys()) release(key, true);
 }
 function scrollWheel(event: WheelEvent) {

@@ -206,6 +206,10 @@
                 order: -1;
             }
         }
+        &[data-axis="extra"] {
+            grid-column: ring;
+            grid-row: 3;
+        }
         &[data-axis="y"] {
             grid-area: v;
             flex-direction: column-reverse;

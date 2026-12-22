@@ -81,6 +81,21 @@ body:has(.gx) {
         flex-wrap: wrap;
         gap: 8px;
     }
+    & .gx-brand,
+    & .gx-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    & .gx-models {
+        padding: 3px;
+        border-radius: 8px;
+        background: var(--surface-200);
+    }
+    & .gx-models button {
+        padding: 6px 11px;
+    }
     & .gx-status {
         display: flex;
         align-items: center;
@@ -172,6 +187,18 @@ body:has(.gx) {
     & .gx-lcd.active canvas {
         visibility: visible;
         background: var(--backlight);
+    }
+    &.gx-color .gx-lcd canvas {
+        aspect-ratio: 480 / 272;
+        image-rendering: auto;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        background: var(--charcoal);
+    }
+    &.gx-color .gx-center {
+        max-width: 502px;
     }
     & .gx-off {
         position: absolute;
@@ -330,6 +357,13 @@ body:has(.gx) {
         padding: 0 3px;
     }
 }
+@media (min-width: 661px) {
+    .gx.gx-color .gx-console {
+        grid-template-columns: minmax(0, 1fr) minmax(315px, 2.25fr) minmax(0, 1fr);
+        gap: clamp(10px, 1.5vw, 23px);
+        padding-inline: clamp(10px, 2vw, 25px);
+    }
+}
 @media (max-width: 780px) {
     .gx .gx-channels {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -339,6 +373,20 @@ body:has(.gx) {
     .gx {
         padding: 2px 2px 12px;
         gap: 10px;
+    }
+    .gx .gx-brand,
+    .gx .gx-actions {
+        width: 100%;
+        gap: 5px;
+    }
+    .gx .gx-brand {
+        justify-content: space-between;
+    }
+    .gx .gx-status {
+        margin-right: auto;
+    }
+    .gx .gx-models button {
+        padding-inline: 7px;
     }
     .gx .gx-console {
         grid-template-columns: repeat(2, minmax(0, 1fr));

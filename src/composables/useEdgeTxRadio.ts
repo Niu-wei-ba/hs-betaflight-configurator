@@ -21,12 +21,33 @@
 
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from "vue";
 import { WasmRunner } from "../../libraries/edgetx/wasm-runner";
-import firmware from "../../libraries/edgetx/edgetx-gx12-simulator.wasm?url";
+import gx12 from "../../libraries/edgetx/edgetx-gx12-simulator.wasm?url";
+import tx16s from "../../libraries/edgetx/edgetx-tx16s-simulator.wasm?url";
+import firstModel from "@/js/edgetx/simulator/tx16s-model1.yml?raw";
+import colorDemo from "@/js/edgetx/simulator/HScolor.lua?raw";
 import demo from "@/js/edgetx/simulator/HSdemo.lua?raw";
-import { decodeLcd, keys, luaPath, stickMode, type LuaKind, type RadioKey } from "@/js/edgetx/simulator/radio";
+import {
+    decodeLcd,
+    decodeColorLcd,
+    radios,
+    type RadioModel,
+    keys,
+    luaPath,
+    stickMode,
+    type LuaKind,
+    type RadioKey,
+} from "@/js/edgetx/simulator/radio";
 
-const card = "hs-gx12";
-const demoPath = "/SCRIPTS/TOOLS/HSdemo.lua";
+const firmware = { gx12, tx16s };
+const modelPreference = "edgetx-simulator-model";
+
+function lastModel(): RadioModel {
+    try {
+        return localStorage.getItem(modelPreference) === "gx12" ? "gx12" : "tx16s";
+    } catch {
+        return "tx16s";
+    }
+}
 
 async function bounded<T>(work: Promise<T>, ms: number, message: string) {
     let timer: number | undefined;
@@ -40,11 +61,11 @@ async function bounded<T>(work: Promise<T>, ms: number, message: string) {
     }
 }
 
-function lockCard() {
+function lockCard(card: string, label: string) {
     return new Promise<() => void>((acquired, reject) => {
         void navigator.locks
             .request(card, { ifAvailable: true }, (lock) => {
-                if (!lock) throw Error("另一页正在使用这台 GX12。请先在那一页关机。");
+                if (!lock) throw Error(`另一页正在使用这台 ${label}。请先在那一页关机。`);
                 return new Promise<void>((release) => acquired(release));
             })
             .catch(reject);
@@ -56,7 +77,7 @@ interface Script {
     text: string;
 }
 
-async function installScript({ path, text }: Script, signal: AbortSignal) {
+async function installScript(card: string, { path, text }: Script, signal: AbortSignal) {
     const [, , kind, filename] = path.split("/");
     const root = await navigator.storage.getDirectory();
     const store = await root.getDirectoryHandle("edgetx-web", { create: true });
@@ -85,6 +106,10 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         typeof SharedArrayBuffer === "function" &&
         !!navigator.storage?.getDirectory &&
         !!navigator.locks;
+    const model = ref<RadioModel>(lastModel());
+    const profile = computed(() => radios[model.value]);
+    const color = computed(() => model.value === "tx16s");
+    const position = ref(1);
     const phase = ref<"off" | "starting" | "on" | "saving">("off");
     const running = computed(() => phase.value === "on");
     const busy = computed(() => phase.value === "starting" || phase.value === "saving");
@@ -163,20 +188,22 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         error.value = reason instanceof Error ? reason.message : "模拟器启动失败，请重试。";
     }
 
-    function render(runner: WasmRunner, ptr: number) {
+    function render(runner: WasmRunner, ptr: number, lcdSize: number) {
         const ex = runner.exports!;
         const context = canvas.value?.getContext("2d");
-        if (!context) throw Error("无法初始化 GX12 屏幕。");
-        const image = context.createImageData(128, 64);
+        if (!context) throw Error("无法初始化遥控器屏幕。");
+        const { width, height } = profile.value;
+        const image = context.createImageData(width, height);
+        const decode = color.value ? decodeColorLcd : decodeLcd;
         const start = performance.now();
         let lastUpdate = 0;
         function draw(now: number) {
             if (session !== runner) return;
             try {
                 if (ex.simuLcdChanged()) {
-                    const data = runner.copyLcd(1024);
+                    const data = runner.copyLcd(lcdSize);
                     if (data) {
-                        decodeLcd(data, image.data);
+                        decode(data, image.data);
                         context!.putImageData(image, 0, 0);
                         ex.simuLcdFlushed();
                     }
@@ -216,10 +243,12 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         }, play);
         session = runner;
         try {
-            const unlock = await lockCard();
+            const card = `hs-${model.value}`;
+            const { width, height, depth, inputs, switches: switchCount, label } = profile.value;
+            const unlock = await lockCard(card, label);
             if (signal.aborted) return unlock();
             release = unlock;
-            if (script) await installScript(script, signal);
+            if (script) await installScript(card, script, signal);
             signal.throwIfAborted();
             try {
                 await runner.initFs(card);
@@ -227,28 +256,38 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
                 throw Error("无法打开虚拟 SD 卡，请检查浏览器的站点存储权限。", { cause: reason });
             }
             const files = await runner.fsListFiles();
+            // The color firmware has no widgets on an empty card. Seed only a brand new radio.
+            if (color.value && !files.some((path) => /^\/(MODELS|RADIO)\//i.test(path))) {
+                await runner.fsWriteFile("/MODELS/model1.yml", new TextEncoder().encode(firstModel).buffer);
+            }
+            const demoPath = "/SCRIPTS/TOOLS/HSdemo.lua";
             if (!files.includes(demoPath)) {
-                await runner.fsWriteFile(demoPath, new TextEncoder().encode(demo).buffer);
+                await runner.fsWriteFile(demoPath, new TextEncoder().encode(color.value ? colorDemo : demo).buffer);
                 files.push(demoPath);
             }
             scripts.value = files.filter((file) => /^\/SCRIPTS\/(TOOLS|TELEMETRY)\/[^/]+\.lua$/i.test(file)).sort();
             mode.value = stickMode(await runner.fsReadTextFile("/RADIO/radio.yml"));
-            status.value = "正在启动 EdgeTX…";
-            await runner.load(firmware, signal);
+            status.value = `正在启动 ${label}…`;
+            await runner.load(firmware[model.value], signal);
             signal.throwIfAborted();
             const ex = runner.exports!;
+            if (ex.simuLcdGetWidth() !== width || ex.simuLcdGetHeight() !== height || ex.simuLcdGetDepth() !== depth) {
+                throw Error("固件屏幕规格与所选机型不匹配。");
+            }
+            const lcdSize = (width * height * depth) / 8;
             const throttle = mode.value % 2 === 0 ? 1 : 2;
-            for (let i = 0; i < 8; i++) runner.setAnalog(i, i === throttle ? 0 : 2048);
-            for (let i = 0; i < 14; i++) ex.simuSetSwitch(i, -1);
+            position.value = 1;
+            for (let i = 0; i < inputs; i++) runner.setAnalog(i, i === throttle || (color.value && i === 5) ? 0 : 2048);
+            for (let i = 0; i < switchCount; i++) ex.simuSetSwitch(i, -1);
             ex.simuInit();
             runner.setFatfsPaths("/", "/");
             ex.simuCreateDefaults();
-            runner.allocLcd(1024);
+            runner.allocLcd(lcdSize);
             // Allocate before the firmware threads can take the WASM heap lock.
             const ptr = ex.malloc(32 * 2);
             if (!ptr) throw Error("无法分配通道缓冲区。");
             runner.start(false, -new Date().getTimezoneOffset() * 60);
-            render(runner, ptr);
+            render(runner, ptr, lcdSize);
         } catch (reason) {
             if (!signal.aborted) fail(reason);
         }
@@ -291,14 +330,30 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         }
     }
 
+    async function changeModel(next: RadioModel) {
+        if (!supported || busy.value || model.value === next) return;
+        if (running.value && !(await stop())) return;
+        model.value = next;
+        mode.value = 1;
+        scripts.value = [];
+        try {
+            localStorage.setItem(modelPreference, next);
+        } catch {
+            // Site storage policies can disable preferences independently of OPFS.
+        }
+        await start();
+    }
+
     async function importLua(file: File, kind: LuaKind) {
         if (busy.value) return;
         error.value = "";
         try {
-            const path = luaPath(file.name, kind);
+            const target = model.value;
+            const path = luaPath(file.name, kind, target);
             if (!file.size || file.size > 512 * 1024) throw Error("请选择 512 KB 以内的非空 Lua 源文件。");
             const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
             if (text.includes("\0") || text.startsWith("\x1b")) throw Error("请选择 Lua 源文件。");
+            if (model.value !== target || busy.value) return;
             if (scripts.value.includes(path) && !confirm(`替换虚拟卡中的 ${path}？`)) return;
             if (running.value && !(await stop())) return;
             await start({ path, text });
@@ -307,6 +362,21 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         }
     }
 
+    function touch(point?: { x: number; y: number }) {
+        if (!running.value || !color.value) return;
+        if (point) session?.exports?.simuTouchDown(point.x, point.y);
+        else session?.exports?.simuTouchUp();
+    }
+
+    function auxiliary(i: number) {
+        if (!running.value) return;
+        if (color.value) {
+            position.value = i;
+            analog(5, Math.round(((i - 1) * 4096) / 5));
+        } else {
+            setSwitch(i + 7, switches.value[i - 1] ? -1 : 1);
+        }
+    }
     function key(name: RadioKey, down: boolean) {
         if (running.value) session?.exports?.simuSetKey(keys[name], Number(down));
     }
@@ -334,6 +404,13 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
 
     return {
         supported,
+        model,
+        profile,
+        color,
+        changeModel,
+        position,
+        auxiliary,
+        touch,
         phase,
         running,
         busy,

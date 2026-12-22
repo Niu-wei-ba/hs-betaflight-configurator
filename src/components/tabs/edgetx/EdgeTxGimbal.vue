@@ -67,14 +67,14 @@
                     <span class="gimbal-stick" :style="{ left: position(axes.x), bottom: position(axes.y) }" />
                 </div>
             </div>
-            <div v-for="(index, axis) in axes" :key="axis" class="gimbal-trims" :data-axis="axis">
-                <span>T{{ 4 - index }}</span>
+            <div v-for="{ axis, index, name } in trims" :key="axis" class="gimbal-trims" :data-axis="axis">
+                <span>{{ name }}</span>
                 <button
                     v-for="(label, i) in ['−', '+']"
                     :key="label"
                     type="button"
                     :disabled="disabled"
-                    :aria-label="`T${4 - index} ${label}`"
+                    :aria-label="`${name} ${label}`"
                     @pointerdown="press(index * 2 + i, $event)"
                     @pointerup="release(index * 2 + i)"
                     @pointercancel="release(index * 2 + i)"
@@ -88,17 +88,17 @@
                 </button>
             </div>
         </div>
-        <label v-for="(name, i) in ['P', 'S']" :key="name" class="gimbal-slider">
-            {{ name }}{{ left ? 1 : 2 }}
+        <label v-for="(index, name) in sliders" :key="name" class="gimbal-slider">
+            {{ name }}
             <input
                 type="range"
                 class="appearance-none"
-                :aria-label="name + (left ? 1 : 2)"
+                :aria-label="name"
                 min="0"
                 :max="MAX"
-                :value="inputs[sliders[i]]"
+                :value="inputs[index]"
                 :disabled="disabled"
-                @input="setAnalog(sliders[i], ($event.target as HTMLInputElement).valueAsNumber)"
+                @input="setAnalog(index, ($event.target as HTMLInputElement).valueAsNumber)"
             />
         </label>
     </div>
@@ -108,7 +108,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import "@/css/edgetx-gimbal.css";
 
-const props = defineProps<{ side: "left" | "right"; throttle: boolean; disabled: boolean }>();
+const props = defineProps<{ side: "left" | "right"; model?: "gx12" | "tx16s"; throttle: boolean; disabled: boolean }>();
 const emit = defineEmits<{
     analog: [index: number, value: number];
     switch: [index: number, value: number];
@@ -118,14 +118,29 @@ const emit = defineEmits<{
 const MAX = 4096;
 const CENTER = MAX / 2;
 const left = computed(() => props.side === "left");
-// GX12 ADC order is LH, LV, RV, RH, P1, P2, S1, S2. Trim pairs follow the first four axes.
+const tx16s = computed(() => props.model === "tx16s");
+// Both boards order the sticks as LH, LV, RV, RH. T1–T4 follow the reverse order, T5 and T6 follow directly.
 const axes = computed(() => (left.value ? { x: 0, y: 1 } : { x: 3, y: 2 }));
-const sliders = computed(() => (left.value ? [4, 6] : [5, 7]));
+const trims = computed(() => {
+    const { x, y } = axes.value;
+    const pairs = [
+        { axis: "x", index: x, name: `T${4 - x}` },
+        { axis: "y", index: y, name: `T${4 - y}` },
+    ];
+    if (tx16s.value) pairs.push({ axis: "extra", index: left.value ? 4 : 5, name: left.value ? "T5" : "T6" });
+    return pairs;
+});
+// TX16S ADC 5 belongs to the six-position selector in the center panel.
+const sliders = computed((): Record<string, number> => {
+    if (tx16s.value) return left.value ? { S1: 4, LS: 7 } : { S2: 6, RS: 8 };
+    return left.value ? { P1: 4, S1: 6 } : { P2: 5, S2: 7 };
+});
+const twoWay = computed(() => (tx16s.value ? ["SF", "SH"] : ["SA", "SD", "SG", "SH"]));
 const levers = computed(() =>
     (left.value ? ["SA", "SB", "SC", "SD"] : ["SE", "SF", "SG", "SH"]).map((name, i) => ({
         name,
         index: i + (left.value ? 0 : 4),
-        step: ["SA", "SD", "SG", "SH"].includes(name) ? 2 : 1,
+        step: twoWay.value.includes(name) ? 2 : 1,
     })),
 );
 const switches = ref<number[]>([]);
@@ -226,11 +241,11 @@ function cancelInputs() {
 }
 
 watch(
-    () => [props.side, props.throttle, props.disabled],
+    () => [props.side, props.model, props.throttle, props.disabled],
     () => {
         if (inputs.value.length) cancelInputs();
         switches.value = Array(8).fill(-1);
-        inputs.value = Array(8).fill(CENTER);
+        inputs.value = Array(tx16s.value ? 9 : 8).fill(CENTER);
         if (props.throttle) inputs.value[axes.value.y] = 0;
     },
     { immediate: true },

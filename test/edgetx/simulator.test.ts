@@ -22,7 +22,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { decodeLcd, luaPath, stickMode } from "@/js/edgetx/simulator/radio";
+import { decodeColorLcd, decodeLcd, luaPath, stickMode, touchPoint } from "@/js/edgetx/simulator/radio";
 
 describe("GX12 stick mode", () => {
     it.each([0, 1, 2, 3])("converts radio.yml value %i to the displayed mode", (mode) => {
@@ -41,6 +41,19 @@ describe("GX12 stick mode", () => {
         "stickMode: 1x",
     ])("keeps the default throttle side when the value is missing or invalid (%j)", (yaml) =>
         expect(stickMode(yaml)).toBe(1),
+    );
+});
+
+describe("TX16S tool files", () => {
+    it("preserves internal spaces and accepts up to 32 ASCII characters", () => {
+        const name = `HS TOOL-${"A".repeat(24)}`;
+        expect(luaPath(`${name}.LUA`, "TOOLS", "tx16s")).toBe(`/SCRIPTS/TOOLS/${name}.lua`);
+        expect(() => luaPath(`${name}X.lua`, "TOOLS", "tx16s")).toThrow();
+        expect(() => luaPath("A.lua", "TELEMETRY", "tx16s")).toThrow();
+    });
+    it.each([".lua", " abc.lua", "end .lua", "X.LUA.lua", "../bad.lua", "a/b.lua", "a\\b.lua", "a\0b.lua"])(
+        "rejects invalid tool path %j",
+        (name) => expect(() => luaPath(name, "TOOLS", "tx16s")).toThrow(),
     );
 });
 
@@ -113,38 +126,109 @@ describe("GX12 monochrome framebuffer", () => {
     });
 });
 
-it("loads a real 128×64 mono radio module with menu, model, Lua and channel APIs", () => {
-    const module = new WebAssembly.Module(readFileSync("libraries/edgetx/edgetx-gx12-simulator.wasm"));
-    const imports: WebAssembly.Imports = {};
-    // Query the target's static capabilities without starting firmware threads or mounting an SD card.
-    for (const entry of WebAssembly.Module.imports(module)) {
-        const group = (imports[entry.module] ??= {});
-        group[entry.name] =
-            entry.kind === "memory"
-                ? new WebAssembly.Memory({ initial: 256, maximum: 256, shared: true })
-                : () => {
-                      throw new Error(`Unexpected I/O: ${entry.name}`);
-                  };
-    }
-    const radio = new WebAssembly.Instance(module, imports).exports;
-    const query = (name: string) => {
-        const fn = radio[name];
-        if (typeof fn !== "function") throw new TypeError(name);
-        return fn();
-    };
-    expect([query("simuLcdGetWidth"), query("simuLcdGetHeight"), query("simuLcdGetDepth")]).toEqual([128, 64, 1]);
-    expect(query("simuGetNumChannels")).toBe(32);
-    for (const name of [
-        "simuSetKey",
-        "simuSetSwitch",
-        "simuRotaryEncoderEvent",
-        "simuCreateDefaults",
-        "simuFatfsSetPaths",
-        "simuLuaReloadPermanentScripts",
-        "simuSendTelemetry",
-        "simuCopyChannelOutputs",
-        "simuLcdCopy",
-    ]) {
-        expect(radio[name], name).toBeTypeOf("function");
-    }
+describe("TX16S color framebuffer", () => {
+    const frameSize = 480 * 272 * 2;
+    const pixelSize = 480 * 272 * 4;
+
+    it("decodes little-endian RGB565 across row boundaries and overwrites stale RGBA pixels", () => {
+        const frame = new Uint8Array(frameSize + 2).subarray(1, -1);
+        const buffer = new Uint8ClampedArray(pixelSize + 2).fill(42);
+        const pixels = buffer.subarray(1, -1);
+        const expected = new Uint8ClampedArray(pixelSize);
+        for (let i = 3; i < pixelSize; i += 4) expected[i] = 255;
+
+        for (const [x, y, lo, hi, r, g, b] of [
+            [0, 0, 0x00, 0xf8, 248, 0, 0],
+            [1, 0, 0xe0, 0x07, 0, 252, 0],
+            [479, 0, 0x1f, 0x00, 0, 0, 248],
+            [0, 1, 0x21, 0x08, 8, 4, 8],
+            [153, 192, 0x6c, 0xb3, 176, 108, 96],
+            [0, 271, 0xff, 0xff, 248, 252, 248],
+            [479, 271, 0x00, 0x80, 128, 0, 0],
+        ]) {
+            const index = y * 480 + x;
+            frame.set([lo, hi], index * 2);
+            expected.set([r, g, b, 255], index * 4);
+        }
+        decodeColorLcd(frame, pixels);
+        expect(pixels.findIndex((value, i) => value !== expected[i])).toBe(-1);
+        expect([buffer[0], buffer.at(-1)]).toEqual([42, 42]);
+    });
+
+    it.each([
+        [frameSize - 1, pixelSize],
+        [frameSize + 1, pixelSize],
+        [frameSize, pixelSize - 1],
+        [frameSize, pixelSize + 1],
+    ])("rejects a mismatched %i-byte frame or %i-byte pixel view", (bytes, rgbaBytes) => {
+        expect(() => decodeColorLcd(new Uint8Array(bytes), new Uint8ClampedArray(rgbaBytes))).toThrow();
+    });
 });
+
+describe("TX16S touchscreen", () => {
+    const rect = { left: 14.25, top: -8.5, width: 960, height: 816 };
+    it.each([
+        [0, 0, 0, 0],
+        [1.99, 2.99, 0, 0],
+        [2, 3, 1, 1],
+        [480, 408, 240, 136],
+        [959.9, 815.9, 479, 271],
+        [960, 816, 479, 271],
+        [-100, 904, 0, 271],
+        [1024, -200, 479, 0],
+    ])("maps offset (%d, %d) to pixel (%i, %i) when zoomed or dragged outside", (dx, dy, x, y) => {
+        expect(touchPoint(rect, rect.left + dx, rect.top + dy)).toEqual({ x, y });
+    });
+
+    it("retains the last pixel at fractional CSS coordinates on a reduced display", () => {
+        const small = { left: 3, top: 5, width: 240, height: 136 };
+        expect(touchPoint(small, 242.75, 140.75)).toEqual({ x: 479, y: 271 });
+    });
+});
+
+it.each([
+    ["gx12", 128, 64, 1],
+    ["tx16s", 480, 272, 16],
+] as const)(
+    "loads the real %s module with a %i×%i %i-bit LCD, menu, model, Lua and channel APIs",
+    (model, width, height, depth) => {
+        const module = new WebAssembly.Module(readFileSync(`libraries/edgetx/edgetx-${model}-simulator.wasm`));
+        const imports: WebAssembly.Imports = {};
+        // Query the target's static capabilities without starting firmware threads or mounting an SD card.
+        for (const entry of WebAssembly.Module.imports(module)) {
+            const group = (imports[entry.module] ??= {});
+            group[entry.name] =
+                entry.kind === "memory"
+                    ? new WebAssembly.Memory({ initial: 256, maximum: 256, shared: true })
+                    : () => {
+                          throw new Error(`Unexpected I/O: ${entry.name}`);
+                      };
+        }
+        const radio = new WebAssembly.Instance(module, imports).exports;
+        const query = (name: string) => {
+            const fn = radio[name];
+            if (typeof fn !== "function") throw new TypeError(name);
+            return fn();
+        };
+        expect([query("simuLcdGetWidth"), query("simuLcdGetHeight"), query("simuLcdGetDepth")]).toEqual([
+            width,
+            height,
+            depth,
+        ]);
+        expect(query("simuGetNumChannels")).toBe(32);
+        for (const name of [
+            "simuSetKey",
+            "simuSetSwitch",
+            "simuRotaryEncoderEvent",
+            "simuCreateDefaults",
+            "simuFatfsSetPaths",
+            "simuLuaReloadPermanentScripts",
+            "simuSendTelemetry",
+            "simuCopyChannelOutputs",
+            "simuLcdCopy",
+            ...(model === "tx16s" ? ["simuTouchDown", "simuTouchUp"] : []),
+        ]) {
+            expect(radio[name], name).toBeTypeOf("function");
+        }
+    },
+);

@@ -28,8 +28,12 @@ export function stickMode(yaml: string | null) {
     return Number(value ?? 0) + 1;
 }
 
-export function luaPath(name: string, kind: LuaKind) {
-    if (!["TOOLS", "TELEMETRY"].includes(kind) || !/^[a-z0-9_-]{1,6}\.lua$/i.test(name)) {
+export function luaPath(name: string, kind: LuaKind, model: RadioModel = "gx12") {
+    if (model === "tx16s") {
+        if (kind !== "TOOLS" || !/^[a-z0-9_-](?:[a-z0-9_ -]{0,30}[a-z0-9_-])?\.lua$/i.test(name)) {
+            throw Error("彩屏工具名请用 1 至 32 个英文字母、数字、下划线或短横线，中间可含空格，扩展名为 .lua。");
+        }
+    } else if (!["TOOLS", "TELEMETRY"].includes(kind) || !/^[a-z0-9_-]{1,6}\.lua$/i.test(name)) {
         throw Error("文件名请用 1 至 6 个英文字母、数字、下划线或短横线，扩展名为 .lua。");
     }
     return `/SCRIPTS/${kind}/${name.slice(0, -4)}.lua`;
@@ -43,4 +47,31 @@ export function decodeLcd(frame: Uint8Array, pixels: Uint8ClampedArray) {
         const byte = frame[(i >> 10) * 128 + (i & 127)];
         if (byte & (1 << ((i >> 7) & 7))) pixels[i * 4 + 3] = 255;
     }
+}
+
+export const radios = {
+    tx16s: { label: "TX16S", width: 480, height: 272, depth: 16, inputs: 13, switches: 10 },
+    gx12: { label: "GX12", width: 128, height: 64, depth: 1, inputs: 8, switches: 14 },
+} as const;
+export type RadioModel = keyof typeof radios;
+
+export function decodeColorLcd(frame: Uint8Array, pixels: Uint8ClampedArray) {
+    const count = radios.tx16s.width * radios.tx16s.height;
+    if (frame.length !== count * 2 || pixels.length !== count * 4) throw RangeError("TX16S 屏幕数据长度不匹配");
+    const view = new DataView(frame.buffer, frame.byteOffset, frame.byteLength);
+    for (let i = 0; i < count; i++) {
+        const rgb565 = view.getUint16(i * 2, true);
+        pixels[i * 4] = (rgb565 >> 11) << 3;
+        pixels[i * 4 + 1] = ((rgb565 >> 5) & 63) << 2;
+        pixels[i * 4 + 2] = (rgb565 & 31) << 3;
+        pixels[i * 4 + 3] = 255;
+    }
+}
+
+export function touchPoint(rect: Pick<DOMRect, "left" | "top" | "width" | "height">, clientX: number, clientY: number) {
+    const { width, height } = radios.tx16s;
+    return {
+        x: Math.max(0, Math.min(width - 1, Math.floor(((clientX - rect.left) * width) / rect.width))),
+        y: Math.max(0, Math.min(height - 1, Math.floor(((clientY - rect.top) * height) / rect.height))),
+    };
 }

@@ -164,3 +164,42 @@ describe("GX12 controls", () => {
         expect(wrapper.emitted("trim")?.at(-1)).toEqual([6, false]);
     });
 });
+
+describe("TX16S / Mark II controls", () => {
+    it.each(["left", "right"] as const)("does not bind a %s slider to the six-position selector", async (side) => {
+        const { wrapper } = controls(side, false);
+        await wrapper.setProps({ model: "tx16s" });
+        const expected = side === "left" ? { S1: 4, LS: 7 } : { S2: 6, RS: 8 };
+        for (const [name, index] of Object.entries(expected)) {
+            const input = wrapper.get<HTMLInputElement>(`input[aria-label="${name}"]`);
+            expect(input.element.value).toBe("2048");
+            await input.setValue("831");
+            expect(wrapper.emitted("analog")?.at(-1)).toEqual([index, 831]);
+        }
+        const names = side === "left" ? ["SA", "SB", "SC", "SD"] : ["SE", "SF", "SG", "SH"];
+        for (const name of names) {
+            const input = wrapper.get<HTMLInputElement>(`input[aria-label="${name}"]`);
+            expect(input.element.step).toBe(["SF", "SH"].includes(name) ? "2" : "1");
+        }
+    });
+
+    it.each([
+        ["left", "T5", 8],
+        ["right", "T6", 10],
+    ] as const)("releases the %s auxiliary trim on a model change", async (side, label, index) => {
+        vi.useFakeTimers();
+        const { wrapper } = controls(side, true);
+        await wrapper.setProps({ model: "tx16s" });
+        await wrapper.get(`button[aria-label="${label} −"]`).trigger("click");
+        vi.advanceTimersByTime(120);
+        await wrapper.get(`button[aria-label="${label} +"]`).trigger("keydown", { key: "Enter" });
+        await wrapper.setProps({ model: "gx12" });
+        expect(wrapper.emitted("trim")).toEqual([
+            [index, true],
+            [index, false],
+            [index + 1, true],
+            [index + 1, false],
+        ]);
+        expect(wrapper.find(`button[aria-label="${label} +"]`).exists()).toBe(false);
+    });
+});

@@ -240,10 +240,14 @@ export default defineConfig({
             scope: webBasePath,
             workbox: {
                 cacheId: `betaflight-configurator-${webBasePath.replace(/[^A-Za-z0-9]+/g, "-")}`,
-                globPatterns: ["**/*.{js,css,html,ico,png,svg,json,mcm,gltf}", "**/edgetx-gx12-simulator-*.wasm"],
+                globPatterns: [
+                    "**/*.{js,css,html,ico,png,svg,json,mcm,gltf}",
+                    "**/edgetx-{gx12,tx16s}-simulator-*.wasm",
+                    "**/opensans-*-webfont-*.woff2",
+                ],
                 navigateFallbackDenylist: [/\/edgetx-simulator\.html(?:\?|$)/],
-                // 5MB
-                maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+                // The TX16S firmware with color assets is 5.18 MiB.
+                maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
             },
             includeAssets: ["favicon.ico", "apple-touch-icon.png"],
             manifest: {
