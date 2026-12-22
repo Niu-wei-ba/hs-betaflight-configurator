@@ -113,6 +113,27 @@ body:has(.gx) {
     & .gx-status.online::before {
         background: var(--success-700);
     }
+    & .gx-mirror {
+        display: grid;
+        padding: 10px 14px;
+        border-radius: 9px;
+        border: var(--line);
+        background: var(--surface-100);
+        gap: 5px;
+        color: var(--muted);
+        font-size: 12px;
+    }
+    & .gx-mirror-data {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-variant-numeric: tabular-nums;
+    }
+    & .gx-mirror .gx-status {
+        color: var(--text);
+        font-size: 14px;
+    }
     & .gx-info,
     & .gx-panel {
         border: var(--line);
@@ -250,6 +271,13 @@ body:has(.gx) {
     }
     & .gx-keys .enter,
     & .gx-aux [aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--charcoal);
+    }
+    & .gx-keys button.mirrored {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+        transform: translateY(2px);
         background: var(--accent);
         color: var(--charcoal);
     }

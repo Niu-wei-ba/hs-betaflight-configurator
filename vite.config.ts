@@ -166,7 +166,8 @@ const simulatorHeaders: Connect.NextHandleFunction = (req, res, next) => {
         res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
         res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
     }
-    if (path && /\/(?:fs-)?worker(?:-[\w-]{8}\.js|\.ts)$/.test(path) && req.headers["sec-fetch-dest"] === "worker") {
+    // Precaching fetches workers with an empty Sec-Fetch-Dest. Cached copies also need COEP.
+    if (path && /\/(?:fs-)?worker(?:-[\w-]{8}\.js|\.ts)$/.test(path)) {
         res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
     }
     next();

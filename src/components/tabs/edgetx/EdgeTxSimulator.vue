@@ -23,8 +23,8 @@
     <iframe
         ref="frame"
         title="EdgeTX 遥控器模拟器"
-        src="./edgetx-simulator.html"
-        allow="cross-origin-isolated"
+        :src="src"
+        allow="cross-origin-isolated; serial"
         class="block w-full border-0"
         :height="height"
         @load="sendTheme"
@@ -37,6 +37,13 @@ import { onMounted, onUnmounted, ref } from "vue";
 const emit = defineEmits<{ saving: [value: boolean] }>();
 const frame = ref<HTMLIFrameElement>();
 const height = ref(720);
+const params = new URLSearchParams(location.search);
+const src =
+    import.meta.env.DEV && params.get("gxprobe") === "local"
+        ? "./edgetx-simulator.html?radio=gx12&gxprobe=local"
+        : params.get("radio") === "gx12"
+          ? "./edgetx-simulator.html?radio=gx12"
+          : "./edgetx-simulator.html";
 
 function receive(event: MessageEvent) {
     if (event.origin !== window.location.origin || event.source !== frame.value?.contentWindow) return;

@@ -22,19 +22,25 @@
 <template>
     <div class="etx-gimbal" :data-side="side" role="group" :aria-label="left ? '左侧操控' : '右侧操控'">
         <div class="gimbal-switches">
-            <label v-for="{ name, index, step } in levers" :key="name" class="gimbal-lever">
+            <label
+                v-for="{ name, index, step, value, live } in levers"
+                :key="name"
+                class="gimbal-lever"
+                :class="{ 'gimbal-remote': live && !disabled }"
+                :title="live ? '真机输入' : undefined"
+            >
                 {{ name }}
-                <span :data-three="step === 1" :style="{ '--position': switches[index] }">
+                <span :data-three="step === 1" :style="{ '--position': value }">
                     <input
                         type="range"
                         class="appearance-none"
                         :aria-label="name"
-                        :aria-valuetext="['上', '中', '下'][switches[index] + 1]"
+                        :aria-valuetext="['上', '中', '下'][value + 1]"
                         min="-1"
                         max="1"
-                        :step="step"
-                        :disabled="disabled"
-                        :value="switches[index]"
+                        :step="live ? 1 : step"
+                        :disabled="disabled || live"
+                        :value="value"
                         @input="setSwitch(index, $event)"
                     />
                 </span>
@@ -43,17 +49,20 @@
         <div class="gimbal-controls">
             <div
                 class="gimbal-ring"
+                :class="{ 'gimbal-remote': remote && !disabled }"
                 role="slider"
-                :tabindex="disabled ? -1 : 0"
-                :aria-disabled="disabled"
+                :tabindex="stickLocked ? -1 : 0"
+                :aria-disabled="stickLocked"
                 :aria-label="left ? '左摇杆' : '右摇杆'"
                 :aria-valuenow="percent(axes.y)"
-                :aria-valuetext="`水平 ${percent(axes.x)}%，${throttle ? '油门' : '垂直'} ${percent(axes.y)}%`"
+                :aria-valuetext="`水平 ${percent(axes.x)}%，${verticalLabel} ${percent(axes.y)}%`"
                 aria-orientation="vertical"
                 aria-valuemin="-100"
                 aria-valuemax="100"
                 aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-                :title="throttle ? '拖动或按方向键，松开后保持油门' : '拖动或按方向键，松开后自动回中'"
+                :title="
+                    remote ? '真机输入' : throttle ? '拖动或按方向键，松开后保持油门' : '拖动或按方向键，松开后自动回中'
+                "
                 @pointerdown="startStick"
                 @pointermove="moveStick"
                 @pointerup="endStick"
@@ -108,7 +117,14 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import "@/css/edgetx-gimbal.css";
 
-const props = defineProps<{ side: "left" | "right"; model?: "gx12" | "tx16s"; throttle: boolean; disabled: boolean }>();
+const props = defineProps<{
+    side: "left" | "right";
+    model?: "gx12" | "tx16s";
+    throttle: boolean;
+    remoteMode?: number;
+    disabled: boolean;
+    remote?: { sticks: readonly number[]; switches: readonly (number | null)[] };
+}>();
 const emit = defineEmits<{
     analog: [index: number, value: number];
     switch: [index: number, value: number];
@@ -118,6 +134,10 @@ const emit = defineEmits<{
 const MAX = 4096;
 const CENTER = MAX / 2;
 const left = computed(() => props.side === "left");
+const verticalLabel = computed(() => {
+    const throttle = props.remote && props.remoteMode ? left.value === (props.remoteMode % 2 === 0) : props.throttle;
+    return throttle ? "油门" : "垂直";
+});
 const tx16s = computed(() => props.model === "tx16s");
 // Both boards order the sticks as LH, LV, RV, RH. T1–T4 follow the reverse order, T5 and T6 follow directly.
 const axes = computed(() => (left.value ? { x: 0, y: 1 } : { x: 3, y: 2 }));
@@ -136,27 +156,36 @@ const sliders = computed((): Record<string, number> => {
     return left.value ? { P1: 4, S1: 6 } : { P2: 5, S2: 7 };
 });
 const twoWay = computed(() => (tx16s.value ? ["SF", "SH"] : ["SA", "SD", "SG", "SH"]));
-const levers = computed(() =>
-    (left.value ? ["SA", "SB", "SC", "SD"] : ["SE", "SF", "SG", "SH"]).map((name, i) => ({
-        name,
-        index: i + (left.value ? 0 : 4),
-        step: twoWay.value.includes(name) ? 2 : 1,
-    })),
-);
+// Keep manual values separate so live frames can be removed without emitting or overwriting them.
 const switches = ref<number[]>([]);
 const inputs = ref<number[]>([]);
-const percent = (index: number) => Math.round((inputs.value[index] / CENTER - 1) * 100);
-const position = (index: number) => `${(inputs.value[index] / MAX) * 100}%`;
+const levers = computed(() =>
+    (left.value ? ["SA", "SB", "SC", "SD"] : ["SE", "SF", "SG", "SH"]).map((name, i) => {
+        const index = i + (left.value ? 0 : 4);
+        const reported = props.remote?.switches[index];
+        return {
+            name,
+            index,
+            step: twoWay.value.includes(name) ? 2 : 1,
+            value: reported ?? switches.value[index],
+            live: reported != null,
+        };
+    }),
+);
+const stickLocked = computed(() => props.disabled || !!props.remote);
+const sticks = computed(() => props.remote?.sticks ?? inputs.value);
+const percent = (index: number) => Math.round((sticks.value[index] / CENTER - 1) * 100);
+const position = (index: number) => `${(sticks.value[index] / MAX) * 100}%`;
 
 function setSwitch(index: number, event: Event) {
-    if (props.disabled) return;
+    if (props.disabled || props.remote?.switches[index] != null) return;
     const value = (event.target as HTMLInputElement).valueAsNumber;
     switches.value[index] = value;
     emit("switch", index, value);
 }
 
 function setAnalog(index: number, value: number) {
-    if (props.disabled) return;
+    if (props.disabled || (props.remote && index < 4)) return;
     const next = Math.round(Math.max(0, Math.min(MAX, value)));
     if (inputs.value[index] === next) return;
     inputs.value[index] = next;
@@ -165,8 +194,12 @@ function setAnalog(index: number, value: number) {
 
 const well = useTemplateRef<HTMLDivElement>("well");
 let pointer: number | null = null;
+watch(stickLocked, (locked) => {
+    if (locked) pointer = null;
+});
+
 function startStick(event: PointerEvent) {
-    if (props.disabled || pointer !== null || event.button !== 0) return;
+    if (stickLocked.value || pointer !== null || event.button !== 0) return;
     pointer = event.pointerId;
     (event.currentTarget as HTMLElement).setPointerCapture(pointer);
     moveStick(event);
@@ -191,7 +224,11 @@ function center() {
 }
 
 function stickKey(event: KeyboardEvent) {
-    if (props.disabled || pointer !== null || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key))
+    if (
+        stickLocked.value ||
+        pointer !== null ||
+        !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
+    )
         return;
     event.preventDefault();
     event.stopPropagation();

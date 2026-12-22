@@ -39,6 +39,15 @@
             <div v-if="radio.supported" class="gx-actions">
                 <span class="gx-status" :class="{ online: radio.running }" role="status">{{ radio.status }}</span>
                 <UButton
+                    v-if="!radio.color"
+                    color="neutral"
+                    variant="outline"
+                    :disabled="!radio.running || mirror.state === 'closing'"
+                    :loading="mirror.state === 'closing'"
+                    @click="mirror.state === 'idle' ? mirror.connect() : mirror.disconnect()"
+                    >{{ mirrorLabel[mirror.state] }}</UButton
+                >
+                <UButton
                     color="neutral"
                     variant="outline"
                     :icon="radio.sound ? 'i-lucide-volume-2' : 'i-lucide-volume-x'"
@@ -70,13 +79,39 @@
                 close
                 @update:open="radio.error = ''"
             />
+            <section v-if="!radio.color && (mirror.state !== 'idle' || mirror.error)" class="gx-mirror">
+                <div class="gx-bar">
+                    <strong class="gx-status" :class="{ online: mirror.remote }" role="status">{{
+                        mirrorStatus
+                    }}</strong>
+                    <div v-if="mirror.remote" class="gx-mirror-data">
+                        <span v-if="mirror.lastAction">最近操作 {{ mirror.lastAction }}</span>
+                        <span>{{ mirror.count }} 帧</span>
+                        <select v-model.number="mirror.displayMode" aria-label="真机摇杆布局">
+                            <option :value="0">跟随模拟器</option>
+                            <option v-for="i in 4" :key="i" :value="i">
+                                Mode {{ i }} · {{ i % 2 ? "右" : "左" }}手油门
+                            </option>
+                        </select>
+                    </div>
+                </div>
+                <p v-if="!mirror.error">
+                    {{
+                        mirror.remote
+                            ? "摇杆、拨杆和按键由真机驱动。屏幕显示模拟器菜单，真机请停留在 GXProbe。"
+                            : "选择 GX12 串口，确认 USB-VCP 设为 LUA、USB 连接选 Serial，并在工具里运行 GXProbe。"
+                    }}
+                </p>
+            </section>
             <section class="gx-console" aria-label="遥控器面板">
                 <EdgeTxGimbal
                     v-for="side in sides"
                     :key="radio.model + side"
                     :model="radio.model"
+                    :remote="mirror.remote"
                     :side="side"
-                    :throttle="(side === 'left') === leftThrottle"
+                    :throttle="(side === 'left') === (radio.mode % 2 === 0)"
+                    :remote-mode="visibleMode"
                     :disabled="!radio.running"
                     @analog="radio.analog"
                     @switch="radio.setSwitch"
@@ -86,7 +121,7 @@
                     <div class="gx-topline">
                         <span>EDGETX</span>
                         <span v-if="radio.color">480 × 272 · 触控</span
-                        ><span>MODE {{ radio.mode }} · {{ leftThrottle ? "左" : "右" }}手油门</span>
+                        ><span>MODE {{ visibleMode }} · {{ leftThrottle ? "左" : "右" }}手油门</span>
                     </div>
                     <div class="gx-lcd" :class="{ active: radio.running }">
                         <canvas
@@ -114,6 +149,7 @@
                             <button
                                 v-if="item === '▲' || item === '▼'"
                                 :disabled="!radio.running"
+                                :class="{ mirrored: mirror.wheel === (item === '▲' ? -1 : 1) }"
                                 :aria-label="item === '▲' ? '滚轮向上' : '滚轮向下'"
                                 @click="radio.rotary(item === '▲' ? -1 : 1)"
                             >
@@ -122,7 +158,11 @@
                             <button
                                 v-else
                                 :disabled="!radio.running"
-                                :class="{ enter: item === 'ENT', pressed: held.has(item) }"
+                                :class="{
+                                    enter: item === 'ENT',
+                                    pressed: held.has(item),
+                                    mirrored: mirror.pressed.has(item),
+                                }"
                                 :title="hints[item]"
                                 @pointerdown.prevent="press(item, $event)"
                                 @pointerup="release(item)"
@@ -227,6 +267,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import EdgeTxGimbal from "./EdgeTxGimbal.vue";
+import { useGxMirror } from "@/composables/useGxMirror";
 import { useEdgeTxRadio } from "@/composables/useEdgeTxRadio";
 import { radios, touchPoint, type LuaKind, type RadioKey } from "@/js/edgetx/simulator/radio";
 import "@/css/edgetx-simulator.css";
@@ -237,7 +278,18 @@ const picker = useTemplateRef<HTMLInputElement>("picker");
 const radio = reactive(useEdgeTxRadio(lcd));
 const powerLabels = { off: "开机", starting: "开机中", on: "保存并关机", saving: "正在保存" };
 const sides = ["left", "right"] as const;
-const leftThrottle = computed(() => radio.mode % 2 === 0);
+const mirror = reactive(useGxMirror(radio));
+const mirrorLabel = { idle: "真机投屏", opening: "取消连接", reading: "断开投屏", closing: "正在断开" };
+const mirrorStatus = computed(() => {
+    if (mirror.error) return mirror.error;
+    if (mirror.state === "opening") return "请选择 GX12 串口";
+    if (mirror.state === "closing") return "正在断开投屏…";
+    if (mirror.remote) return "GX12 · 实时投屏";
+    if (mirror.count) return "未收到有效杆位，已恢复手动控制";
+    return "等待 GXProbe 数据…";
+});
+const visibleMode = computed(() => (mirror.remote ? mirror.mode : radio.mode));
+const leftThrottle = computed(() => visibleMode.value % 2 === 0);
 const group = ref(0);
 const kind = ref<LuaKind>("TOOLS");
 const visibleScripts = computed(() => radio.scripts.filter((path) => path.startsWith(`/SCRIPTS/${kind.value}/`)));
@@ -304,7 +356,7 @@ watch(
 );
 
 function press(key: RadioKey, event?: PointerEvent) {
-    if (!radio.running || (event && event.button !== 0)) return;
+    if (!radio.running || mirror.pressed.has(key) || (event && event.button !== 0)) return;
     if (event) (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     const old = held.get(key);
     if (old && !old.timer) return;

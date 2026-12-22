@@ -203,3 +203,71 @@ describe("TX16S / Mark II controls", () => {
         expect(wrapper.find(`button[aria-label="${label} +"]`).exists()).toBe(false);
     });
 });
+
+describe("Live radio input", () => {
+    it("follows the right axes in board order without feeding remote frames back as manual events", async () => {
+        const { wrapper, point, pad } = controls("right", true);
+        const remote = { sticks: [0, 0, 3072, 4096], switches: [null, null, null, null, 0, -1, 1, null] };
+        await wrapper.setProps({ remote });
+        expect(pad.attributes("aria-disabled")).toBe("true");
+        expect(pad.attributes("aria-valuetext")).toBe("水平 100%，油门 50%");
+        point("pointerdown", 150, 175);
+        point("pointerup", 150, 175);
+        await pad.trigger("keydown", { key: "ArrowUp" });
+        await wrapper.setProps({ remote: { ...remote, sticks: [4096, 4096, 0, 1024] } });
+        expect(pad.attributes("aria-valuetext")).toBe("水平 -50%，油门 -100%");
+        expect(wrapper.emitted("analog")).toBeUndefined();
+        expect(wrapper.emitted("switch")).toBeUndefined();
+    });
+
+    it("allows unreported levers, sliders and trims while preserving local throttle and reported lever settings", async () => {
+        vi.useFakeTimers();
+        const { wrapper, point, pad } = controls("left", true);
+        const input = (name: string) => wrapper.get<HTMLInputElement>(`input[aria-label="${name}"]`);
+        point("pointerdown", 150, 125);
+        point("pointerup", 150, 125);
+        await input("SB").setValue("1");
+        await wrapper.setProps({ remote: { sticks: [4096, 0, 0, 0], switches: [null, 0, 1, -1] } });
+        expect(input("SB").element.disabled).toBe(true);
+        expect(input("SB").element.value).toBe("0");
+        expect(input("SA").element.disabled).toBe(false);
+        await input("SA").setValue("1");
+        await input("P1").setValue("500");
+        await input("S1").setValue("600");
+        await wrapper.setProps({ remoteMode: 1 });
+        expect(pad.attributes("aria-valuetext")).toBe("水平 100%，垂直 -100%");
+        expect(input("S1").element.value).toBe("600");
+        await wrapper.get('button[aria-label="T3 +"]').trigger("click");
+        vi.advanceTimersByTime(120);
+        await wrapper.setProps({ remote: undefined });
+        expect(pad.attributes("aria-disabled")).toBe("false");
+        expect(pad.attributes("aria-valuenow")).toBe("50");
+        expect(input("SA").element.value).toBe("1");
+        expect(input("SB").element.value).toBe("1");
+        expect(input("SB").element.disabled).toBe(false);
+        expect(wrapper.emitted("analog")).toEqual([
+            [1, 3072],
+            [4, 500],
+            [6, 600],
+        ]);
+        expect(wrapper.emitted("switch")).toEqual([
+            [1, 1],
+            [0, 1],
+        ]);
+        expect(wrapper.emitted("trim")).toEqual([
+            [3, true],
+            [3, false],
+        ]);
+    });
+
+    it("drops a stale drag when a radio takes over and then disconnects", async () => {
+        const { wrapper, point } = controls("left", true);
+        point("pointerdown", 150, 150);
+        await wrapper.setProps({ remote: { sticks: [0, 0, 0, 0], switches: [] } });
+        await wrapper.setProps({ remote: undefined });
+        point("pointermove", 175, 120);
+        expect(wrapper.emitted("analog")).toEqual([[1, 2048]]);
+        point("pointerdown", 150, 100, 2);
+        expect(wrapper.emitted("analog")?.at(-1)).toEqual([1, 4096]);
+    });
+});

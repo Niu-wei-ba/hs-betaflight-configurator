@@ -19,6 +19,28 @@
 
 本地还对上游的 WASI、文件代理和 OPFS 代码补充了严格类型和启动错误处理。文件线程在真正空闲时才让出事件循环，避免模型列表每帧查询 SD 卡时反复等待定时器。虚拟卡的 RADIO 和 MODELS 目录合并连续小写入，读取、截断、同步或关闭会先写回缓冲区。更新时请保留这些差异，使用同一提交的 WASM 和主机接口。
 
+## GX12 真机投屏
+
+投屏使用真机输入驱动网页里独立运行的 GX12 固件。画面、模型和 Lua 工具来自浏览器中的虚拟 SD 卡。GXProbe 只发送操作数据，不传输 LCD 像素，也不同步真机模型。模拟器不会向遥控器发送串口命令。
+
+1. 在已安装 `SCRIPTS/TOOLS/GXProbe.lua` 的 GX12 上将 USB-VCP 设为 LUA，连接 USB 数据线时选择 Serial。打开工具中的 GXProbe，让它保持在前台，检查 Time 持续增加。
+2. 在桌面 Chrome 或 Edge 中打开 HTTPS 或本机地面站，选「遥控器模拟器 → GX12 黑白屏 → 真机投屏」，在系统弹窗选 GX12 串口。也可以通过 `?edgetx-simulator=1&radio=gx12` 直接进入 GX12 页面。
+3. 看到「实时投屏」及递增的帧数后，短按 SYS 打开模拟器工具菜单。若左右手油门显示不符，在「跟随模拟器」下拉框中指定真机的 Mode 1–4。这个选项只改变摇杆的显示布局。
+4. 点击「断开投屏」释放串口。真机长按 RTN 可退出脚本。超过 1.2 秒收不到新帧时，模拟器释放按键并恢复手动控制。保持连接时，重新收到有效数据即可继续。
+
+接收格式为每行一帧的 `GX,time,event,rud,ele,thr,ail,sa,sb,sc,sd,se,sf,sg,sh`。时间单位为 10 毫秒，静止时约每秒 10 帧，有事件时立即发送。不可用的输入用 `-` 表示。脚本未上报的旋钮、侧滑杆、微调和 SW1–SW6 可用网页控件操作。TX16S 彩屏模拟器独立运行，未接入 GX12 的串口协议。
+
+### macOS 本地调试
+
+不支持 Web Serial 的内置浏览器可用只读串口桥。在装有 pyserial 的 Python 3.9+ 环境中，从仓库根目录分别运行以下两个命令。
+
+```sh
+npm run dev -- --host 127.0.0.1 --port 5192 --strictPort
+python3 scripts/edgetx-gxprobe-bridge.py
+```
+
+打开 [本地投屏](http://127.0.0.1:5192/?edgetx-simulator=1&radio=gx12&gxprobe=local)。该模式限开发环境，桥只接受来自指定本机页面的事件流请求，仅在有订阅时读取 GX12 串口。若要改用 Web Serial，请先断开所有串口桥页面。按 Ctrl+C 停止串口桥。
+
 ## 从源码构建
 
 在独立目录准备 Git、CMake、Python 3.13、uv 和 WASI SDK 25。按[上游构建说明](https://github.com/EdgeTX/edgetx/blob/68d4858c322ae91973daab8df1ef772281c2a13f/web/README.md#building-wasm-modules)，可通过 `WASI_SDK_PATH` 指定 SDK，也可让脚本自动获取。通过 `FLAVOR` 分别选择两个目标。

@@ -227,10 +227,15 @@
         }
     }
     & :is(button, input):disabled,
-    & [aria-disabled="true"],
-    & .gimbal-lever:has(:disabled) {
+    & [aria-disabled="true"]:not(.gimbal-remote),
+    & .gimbal-lever:has(:disabled):not(.gimbal-remote) {
         cursor: not-allowed;
         opacity: 0.55;
+    }
+    & .gimbal-remote,
+    & .gimbal-remote input:disabled {
+        cursor: default;
+        touch-action: auto;
     }
 }
 

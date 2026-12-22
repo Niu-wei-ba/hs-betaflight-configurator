@@ -20,6 +20,7 @@
  */
 
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from "vue";
+import type { RemoteControls } from "@/js/edgetx/simulator/gxProbe";
 import { WasmRunner } from "../../libraries/edgetx/wasm-runner";
 import gx12 from "../../libraries/edgetx/edgetx-gx12-simulator.wasm?url";
 import tx16s from "../../libraries/edgetx/edgetx-tx16s-simulator.wasm?url";
@@ -42,6 +43,7 @@ const firmware = { gx12, tx16s };
 const modelPreference = "edgetx-simulator-model";
 
 function lastModel(): RadioModel {
+    if (new URLSearchParams(location.search).get("radio") === "gx12") return "gx12";
     try {
         return localStorage.getItem(modelPreference) === "gx12" ? "gx12" : "tx16s";
     } catch {
@@ -127,6 +129,8 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
     let controller: AbortController | undefined;
     let release: (() => void) | undefined;
     let frame = 0;
+    const localSticks = [2048, 2048, 2048, 2048];
+    const localSwitches = Array<number>(8).fill(-1);
     let saved: (() => void) | undefined;
 
     function setSound() {
@@ -276,6 +280,9 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
             }
             const lcdSize = (width * height * depth) / 8;
             const throttle = mode.value % 2 === 0 ? 1 : 2;
+            localSticks.fill(2048);
+            localSticks[throttle] = 0;
+            localSwitches.fill(-1);
             position.value = 1;
             for (let i = 0; i < inputs; i++) runner.setAnalog(i, i === throttle || (color.value && i === 5) ? 0 : 2048);
             for (let i = 0; i < switchCount; i++) ex.simuSetSwitch(i, -1);
@@ -383,12 +390,20 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
     function rotary(steps: number) {
         if (running.value) session?.exports?.simuRotaryEncoderEvent(steps);
     }
+    function driveProbe(controls?: RemoteControls) {
+        if (!running.value || color.value || !session) return;
+        for (let i = 0; i < 4; i++) session.setAnalog(i, controls?.sticks[i] ?? localSticks[i]);
+        for (let i = 0; i < 8; i++) session.exports?.simuSetSwitch(i, controls?.switches[i] ?? localSwitches[i]);
+    }
     function analog(index: number, value: number) {
-        if (running.value) session?.setAnalog(index, value);
+        if (!running.value) return;
+        if (index < 4) localSticks[index] = value;
+        session?.setAnalog(index, value);
     }
     function setSwitch(index: number, value: number) {
         if (!running.value) return;
         if (index >= 8) switches.value[index - 8] = value > 0;
+        else localSwitches[index] = value;
         session?.exports?.simuSetSwitch(index, value);
     }
     function trim(index: number, pressed: boolean) {
@@ -431,5 +446,6 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         analog,
         setSwitch,
         trim,
+        driveProbe,
     };
 }
