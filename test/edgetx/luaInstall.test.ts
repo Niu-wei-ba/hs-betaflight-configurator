@@ -25,7 +25,7 @@ import { parse } from "yaml";
 import { hash, join, leaf, parent } from "@/js/edgetx/filesystem";
 import { parseTable } from "@/js/edgetx/luaTable";
 import { builtins, bundled } from "@/js/edgetx/lua/resources";
-import { prepareTrial } from "@/js/edgetx/simulator/luaTrial";
+import { clearTrial, prepareTrial } from "@/js/edgetx/simulator/luaTrial";
 import { installSimulatorLua, simulatorVariant } from "@/js/edgetx/simulator/luaInstall";
 
 const wingman = builtins.find((entry) => entry.id === "wingman")!;
@@ -250,7 +250,10 @@ describe("Isolated simulator script trials", () => {
             const variant = await install(model);
             const card = await prepareTrial(model, variant, ctl.signal);
             expect(files.get(`${base}/MODELS/${filename}`)).toBe(original);
-            expect(await (files.get(`edgetx-web/${card}/MODELS/${filename}`) as Blob).text()).toContain(binding);
+            const demo = await (files.get(`edgetx-web/${card}/MODELS/${filename}`) as Blob).text();
+            expect(demo).toContain(binding);
+            expect(demo).toContain('label: "GPS"');
+            expect(demo).toContain('label: "Sats"');
             expect(await hash(files.get(`edgetx-web/${card}/${path}`) ?? null)).toBe(variant.files[0].sha256);
             put(`${base}/${path}`, blob("local changes"));
             await expect(prepareTrial(model, variant, ctl.signal)).rejects.toThrow(/版本不符/);
@@ -279,6 +282,7 @@ describe("Isolated simulator script trials", () => {
             for (const file of variant.files)
                 expect(await hash(files.get(join(base, file.path)) ?? null), file.path).toBe(file.sha256);
             const demo = parse(await trial(`MODELS/${filename}`));
+            expect(demo.moduleData[1].type).toBe("TYPE_CROSSFIRE");
             const sensors = Object.values<{ label: string }>(demo.telemetrySensors).map((s) => s.label);
             expect(sensors).toEqual(
                 expect.arrayContaining(["RxBt", "Capa", "1RSS", "RQly", "RFMD", "GPS", "Sats", "GSpd", "Hdg"]),
@@ -297,6 +301,20 @@ describe("Isolated simulator script trials", () => {
             }
         },
     );
+
+    it("discards trial location logs on exit without clearing unrelated personal files", async () => {
+        const { files, put, install, ctl } = storage();
+        const variant = await install("gx12");
+        const card = await prepareTrial("gx12", variant, ctl.signal);
+        const saved = blob("personal log");
+        const log = "LOGS/HSF.txt";
+        put(join(gx, log), saved);
+        put(`edgetx-web/${card}/${log}`, blob("trial location"));
+        await clearTrial("gx12");
+        expect(files.get(join(gx, log))).toBe(saved);
+        expect(files.has(`edgetx-web/${card}/${log}`)).toBe(false);
+        expect(files.has(join(gx, telemetry))).toBe(true);
+    });
 
     it("blocks a case-only collision with a shared Wingman module before any virtual card writes", async () => {
         const { put, install, confirm, write } = storage();

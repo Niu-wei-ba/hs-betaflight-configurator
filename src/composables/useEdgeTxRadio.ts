@@ -20,13 +20,16 @@
  */
 
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from "vue";
+import { useAircraftTelemetry } from "./useAircraftTelemetry";
 import type { ScriptEntry, Variant } from "@/js/edgetx/lua/catalog";
-import { prepareTrial } from "@/js/edgetx/simulator/luaTrial";
+import { sensorDefinitions } from "@/js/edgetx/simulator/aircraft";
+import { clearTrial, prepareTrial } from "@/js/edgetx/simulator/luaTrial";
 import type { RemoteControls } from "@/js/edgetx/simulator/gxProbe";
 import { WasmRunner } from "../../libraries/edgetx/wasm-runner";
 import gx12 from "../../libraries/edgetx/edgetx-gx12-simulator.wasm?url";
 import tx16s from "../../libraries/edgetx/edgetx-tx16s-simulator.wasm?url";
-import firstModel from "@/js/edgetx/simulator/tx16s-model1.yml?raw";
+import firstMonoModel from "@/js/edgetx/simulator/gx12-model00.yml?raw";
+import firstColorModel from "@/js/edgetx/simulator/tx16s-model1.yml?raw";
 import colorDemo from "@/js/edgetx/simulator/HScolor.lua?raw";
 import demo from "@/js/edgetx/simulator/HSdemo.lua?raw";
 import {
@@ -44,6 +47,7 @@ import {
 } from "@/js/edgetx/simulator/radio";
 
 const firmware = { gx12, tx16s };
+const channelBytes = 32 * Int16Array.BYTES_PER_ELEMENT;
 
 async function bounded<T>(work: Promise<T>, ms: number, message: string) {
     let timer: number | undefined;
@@ -102,6 +106,8 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         typeof SharedArrayBuffer === "function" &&
         !!navigator.storage?.getDirectory &&
         !!navigator.locks;
+    const telemetry = useAircraftTelemetry();
+    const needsDiscovery = ref(false);
     const model = ref<RadioModel>(preferredRadio());
     const profile = computed(() => radios[model.value]);
     const color = computed(() => model.value === "tx16s");
@@ -167,6 +173,7 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
     }
 
     function dispose() {
+        telemetry.reset();
         cancelAnimationFrame(frame);
         window.clearTimeout(teleTimer);
         trial.value = undefined;
@@ -189,6 +196,7 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
     }
 
     function fail(reason: unknown) {
+        telemetry.panel.gps.stop();
         dispose();
         error.value = reason instanceof Error ? reason.message : "模拟器启动失败，请重试。";
     }
@@ -215,6 +223,7 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
                 }
                 if (phase.value === "starting") {
                     if (runner.isBootComplete()) {
+                        telemetry.init(ex);
                         phase.value = "on";
                         status.value = "运行中";
                         if (trial.value && !color.value) {
@@ -225,6 +234,8 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
                         }
                     } else if (now - start > 30000) throw Error("固件启动超时，请检查运行日志后重试。");
                 }
+                if (running.value)
+                    telemetry.tick(now, ex, ptr + channelBytes, trial.value?.variant.bundle === "wingman");
                 if (running.value && now - lastUpdate >= 75) {
                     lastUpdate = now;
                     const count = ex.simuCopyChannelOutputs(ptr, 32);
@@ -269,9 +280,22 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
                 throw Error("无法打开虚拟 SD 卡，请检查浏览器的站点存储权限。", { cause: reason });
             }
             const files = await runner.fsListFiles();
-            // The color firmware has no widgets on an empty card. Seed only a brand new radio.
-            if (color.value && !files.some((path) => /^\/(MODELS|RADIO)\//i.test(path))) {
-                await runner.fsWriteFile("/MODELS/model1.yml", new TextEncoder().encode(firstModel).buffer);
+            // Seed new cards only. Existing models keep their own sensor IDs and mix references.
+            const settings = await runner.fsReadTextFile("/RADIO/radio.yml");
+            needsDiscovery.value = false;
+            if (!files.some((path) => /^\/(MODELS|RADIO)\//i.test(path))) {
+                const initial = color.value ? firstColorModel : firstMonoModel;
+                const path = color.value ? "/MODELS/model1.yml" : "/MODELS/model00.yml";
+                await runner.fsWriteFile(
+                    path,
+                    new TextEncoder().encode(`${initial.trimEnd()}\n${sensorDefinitions()}`).buffer,
+                );
+            } else if (!trial.value) {
+                const name = color.value
+                    ? (settings?.match(/^currModelFilename:\s*"([\w.-]+\.yml)"/m)?.[1] ?? "model1.yml")
+                    : `model${(settings?.match(/^currModel:\s*(\d+)/m)?.[1] ?? "0").padStart(2, "0")}.yml`;
+                const activeModel = await runner.fsReadTextFile(`/MODELS/${name}`);
+                needsDiscovery.value = !!activeModel && !/^[ \t]*label:[ \t]*"?GPS"?[ \t]*$/m.test(activeModel);
             }
             const demoPath = "/SCRIPTS/TOOLS/HSdemo.lua";
             if (!trial.value && !files.includes(demoPath)) {
@@ -281,7 +305,7 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
             scripts.value = files
                 .filter((file) => /^\/(SCRIPTS\/(TOOLS|TELEMETRY)\/[^/]+\.lua|WIDGETS\/[^/]+\/main\.lua)$/i.test(file))
                 .sort();
-            mode.value = stickMode(await runner.fsReadTextFile("/RADIO/radio.yml"));
+            mode.value = stickMode(settings);
             status.value = `正在启动 ${label}…`;
             await runner.load(firmware[model.value], signal);
             signal.throwIfAborted();
@@ -302,7 +326,7 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
             ex.simuCreateDefaults();
             runner.allocLcd(lcdSize);
             // Allocate before the firmware threads can take the WASM heap lock.
-            const ptr = ex.malloc(32 * 2);
+            const ptr = ex.malloc(channelBytes + 64);
             if (!ptr) throw Error("无法分配通道缓冲区。");
             runner.start(false, -new Date().getTimezoneOffset() * 60);
             render(runner, ptr, lcdSize);
@@ -320,9 +344,10 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         }
     }
 
-    async function stop() {
+    async function stop(restarting = false) {
         const runner = session;
         if (!running.value || !runner) return false;
+        if (!restarting) telemetry.panel.gps.stop();
         phase.value = "saving";
         status.value = "正在保存模型…";
         cancelAnimationFrame(frame);
@@ -340,6 +365,7 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
             await bounded(flushed, 15000, "固件未确认保存，请重新开机检查模型数据。");
             runner.stopSim();
             await bounded(runner.stopFs(), 3000, "虚拟 SD 卡关闭超时，请重新开机核对设置。");
+            if (trial.value) await clearTrial(model.value);
             dispose();
             return true;
         } catch (reason) {
@@ -361,7 +387,7 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
     async function installFromShop(entry: ScriptEntry) {
         if (busy.value || trial.value) return;
         const restart = running.value;
-        if (restart && !(await stop())) return;
+        if (restart && !(await stop(true))) return;
         const { signal } = lifetime;
         if (signal.aborted) return;
         installing.value = true;
@@ -388,7 +414,7 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
 
     async function tryScript(name: string, variant: Variant) {
         if (busy.value || trial.value) return;
-        if (running.value && !(await stop())) return;
+        if (running.value && !(await stop(true))) return;
         trial.value = { name, variant };
         await start();
     }
@@ -472,6 +498,8 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
 
     return {
         supported,
+        aircraft: telemetry.panel,
+        needsDiscovery,
         model,
         profile,
         color,

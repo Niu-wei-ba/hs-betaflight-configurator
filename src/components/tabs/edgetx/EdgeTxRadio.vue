@@ -92,12 +92,58 @@
                 close
                 @update:open="radio.error = ''"
             />
+            <section v-if="radio.running" class="gx-mirror" aria-label="模拟飞机遥测">
+                <div v-if="plane.available" class="gx-bar">
+                    <div class="gx-mirror-data">
+                        <strong class="gx-status" :class="{ online: plane.connected }" role="status">
+                            模拟飞机 · {{ plane.connected ? "已连接" : plane.enabled ? "连接中" : "已断开" }}
+                        </strong>
+                        <template v-if="plane.connected">
+                            <span>未解锁</span>
+                            <span>链路 {{ aircraft.quality }}%</span>
+                            <span>6S · {{ aircraft.voltage }} V</span>
+                        </template>
+                    </div>
+                    <div class="gx-actions">
+                        <UButton
+                            v-if="plane.enabled"
+                            :variant="gpsActive ? 'outline' : 'soft'"
+                            :icon="gpsActive ? 'i-lucide-locate-off' : 'i-lucide-locate-fixed'"
+                            @click="gpsActive ? plane.gps.stop() : plane.gps.start()"
+                        >
+                            {{ gpsAction }}
+                        </UButton>
+                        <UButton color="neutral" variant="outline" @click="plane.toggle">
+                            {{ plane.enabled ? "断开飞机" : "连接飞机" }}
+                        </UButton>
+                    </div>
+                </div>
+                <p v-else role="alert">此固件不支持 CRSF 模拟遥测。</p>
+                <template v-if="plane.available && plane.enabled">
+                    <div v-if="plane.gps.fix" class="gx-mirror-data">
+                        <strong>GPS · 浏览器定位</strong>
+                        <span>纬度 {{ plane.gps.fix.latitude.toFixed(6) }}</span>
+                        <span>经度 {{ plane.gps.fix.longitude.toFixed(6) }}</span>
+                        <span>精度 ±{{ Math.ceil(plane.gps.fix.accuracy) }} 米</span>
+                        <span>模拟卫星 {{ aircraft.satellites }} 颗</span>
+                    </div>
+                    <p v-else-if="plane.gps.state === 'off'">
+                        启用定位后，当前模拟器的 Lua 脚本可读取经纬度，并可能写入虚拟 SD 卡。
+                    </p>
+                    <p v-else role="status" :class="{ 'text-error': plane.gps.state === 'error' }">
+                        {{ plane.gps.message }}
+                    </p>
+                    <p v-if="radio.needsDiscovery && plane.gps.fix">
+                        已有模型可在遥测菜单搜索 GPS 传感器。商店试运行会自动配置。
+                    </p>
+                </template>
+            </section>
             <div v-if="radio.trial" class="gx-mirror gx-bar" role="status">
                 <strong>试运行 · {{ radio.trial.name }}</strong>
                 <span v-if="radio.trial.variant.bundle === 'wingman'"
-                    >临时模型使用示例电池和传感器设置。未连接接收机，脚本会提示等待连接或断链。退出后恢复原模型。</span
+                    >飞控、卫星和飞前检查均为模拟数据，仅供试用。退出后恢复原模型。</span
                 >
-                <span v-else>使用临时模型，无真实遥测数据。退出后恢复原模型。</span>
+                <span v-else>使用临时模型，退出后恢复原模型。</span>
             </div>
             <EdgeTxSimulatorShop
                 v-else-if="shopOpen"
@@ -304,6 +350,7 @@ import { computed, defineAsyncComponent, reactive, ref, watch, onBeforeUnmount, 
 import EdgeTxGimbal from "./EdgeTxGimbal.vue";
 import { useGxMirror } from "@/composables/useGxMirror";
 import { useEdgeTxRadio } from "@/composables/useEdgeTxRadio";
+import { aircraft } from "@/js/edgetx/simulator/aircraft";
 import { radios, touchPoint, type LuaKind, type RadioKey } from "@/js/edgetx/simulator/radio";
 import "@/css/edgetx-simulator.css";
 
@@ -315,6 +362,11 @@ const embedded = window.parent !== window;
 const lcd = useTemplateRef<HTMLCanvasElement>("lcd");
 const picker = useTemplateRef<HTMLInputElement>("picker");
 const radio = reactive(useEdgeTxRadio(lcd));
+const plane = radio.aircraft;
+const gpsActive = computed(() => plane.gps.state === "pending" || plane.gps.state === "ready");
+const gpsAction = computed(
+    () => ({ off: "使用浏览器定位", pending: "取消定位", ready: "停止定位", error: "重新定位" })[plane.gps.state],
+);
 const powerLabels = { off: "开机", starting: "开机中", on: "保存并关机", saving: "正在保存" };
 const sides = ["left", "right"] as const;
 const mirror = reactive(useGxMirror(radio));

@@ -205,10 +205,10 @@ it.each([
                       };
         }
         const radio = new WebAssembly.Instance(module, imports).exports;
-        const query = (name: string) => {
+        const query = (name: string, ...args: number[]) => {
             const fn = radio[name];
             if (typeof fn !== "function") throw new TypeError(name);
-            return fn();
+            return fn(...args);
         };
         expect([query("simuLcdGetWidth"), query("simuLcdGetHeight"), query("simuLcdGetDepth")]).toEqual([
             width,
@@ -216,6 +216,7 @@ it.each([
             depth,
         ]);
         expect(query("simuGetNumChannels")).toBe(32);
+        expect(query("simuGetCapability", 6), "CRSF telemetry").toBe(1);
         for (const name of [
             "simuSetKey",
             "simuSetSwitch",

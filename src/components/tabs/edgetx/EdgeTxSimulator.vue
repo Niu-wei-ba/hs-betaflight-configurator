@@ -24,7 +24,7 @@
         ref="frame"
         title="EdgeTX 遥控器模拟器"
         :src="src"
-        allow="cross-origin-isolated; serial"
+        allow="cross-origin-isolated; serial; geolocation"
         class="block w-full border-0"
         :height="height"
         @load="sendTheme"

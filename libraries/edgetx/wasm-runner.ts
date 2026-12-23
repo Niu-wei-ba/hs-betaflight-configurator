@@ -70,6 +70,7 @@ export interface SimulatorExports {
   simuLcdFlushed: () => void;
 
   simuGetCapability: (cap: number) => number;
+  simuSendTelemetry: (module: number, protocol: number, data: number, length: number) => void;
   simuAudioGetVolume: () => number;
 
   simuCopyChannelOutputs: (buffer: number, count: number) => number;

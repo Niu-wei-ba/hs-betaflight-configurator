@@ -23,43 +23,19 @@ import { Card, hash, leaf } from "../filesystem";
 import { validateFiles, type Variant } from "../lua/catalog";
 import { encodeTable } from "../luaTable";
 import { addBattery, defaults } from "../wingman";
+import { sensorDefinitions } from "./aircraft";
 import type { RadioModel } from "./radio";
 import { simulatorDisk } from "./virtualCard";
 
-// Wingman checks the model's sensor definitions at startup, even without a receiver.
-// CRSF label, frame ID, instance, EdgeTX unit and precision. No readings are injected.
-const wingmanSensors = [
-    ["RxBt", 8, 0, 1, 1],
-    ["Curr", 8, 1, 2, 1],
-    ["Capa", 8, 2, 14, 0],
-    ["1RSS", 20, 0, 29, 0],
-    ["RQly", 20, 2, 13, 0],
-    ["RFMD", 20, 5, 0, 0],
-    ["GPS", 2, 0, 40, 0],
-    ["GSpd", 2, 2, 7, 1],
-    ["Hdg", 2, 3, 20, 2],
-    ["Sats", 2, 5, 0, 0],
-] as const;
-
-function sensorDefinitions() {
-    const sensors = wingmanSensors.map(
-        ([label, id, instance, unit, prec], index) => `   ${index}:
-      type: TYPE_CUSTOM
-      id1:
-         id: ${id}
-      id2:
-         instance: ${instance}
-      label: "${label}"
-      unit: ${unit}
-      prec: ${prec}
-`,
-    );
-    return `telemetrySensors:\n${sensors.join("")}`;
-}
-
 export function trialModel(variant: Variant) {
-    const sensors = variant.bundle === "wingman" ? sensorDefinitions() : "";
-    const header = `semver: 3.1.0\nheader:\n   name: "LUA TEST"\n${sensors}`;
+    const header = `semver: 3.1.0
+header:
+   name: "LUA TEST"
+moduleData:
+   1:
+      type: TYPE_CROSSFIRE
+      channelsCount: 16
+${sensorDefinitions()}`;
     if (variant.type === "TELEMETRY") {
         const main = variant.files.find(({ path }) => /^SCRIPTS\/TELEMETRY\/[\w-]{1,6}\.lua$/.test(path));
         if (!main) return;
@@ -94,6 +70,13 @@ export function trialModel(variant: Variant) {
     }
 }
 
+export async function clearTrial(model: RadioModel) {
+    const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("edgetx-web");
+    await root.removeEntry(`hs-${model}-trial`, { recursive: true }).catch((e) => {
+        if (e.name !== "NotFoundError") throw e;
+    });
+}
+
 // A separate card lets the firmware save its generated layout without touching any user model.
 export async function prepareTrial(model: RadioModel, variant: Variant, signal: AbortSignal) {
     validateFiles(variant);
@@ -103,9 +86,7 @@ export async function prepareTrial(model: RadioModel, variant: Variant, signal: 
     const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("edgetx-web");
     const id = `hs-${model}-trial`;
     signal.throwIfAborted();
-    await root.removeEntry(id, { recursive: true }).catch((e) => {
-        if (e.name !== "NotFoundError") throw e;
-    });
+    await clearTrial(model);
     const folder = await root.getDirectoryHandle(id, { create: true });
     const target = await Card.open(folder as Parameters<typeof Card.open>[0]);
     await target.put("LOGS", "dir");
