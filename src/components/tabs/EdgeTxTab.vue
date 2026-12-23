@@ -67,6 +67,10 @@
                             5. 在 Lua
                             商店核对屏幕，点击「一键安装」并选电脑上的备份目录。写入后按脚本说明在模型上启用。卸载前先解除绑定。
                         </p>
+                        <p>
+                            6. 语音绑定需要授权 SD
+                            卡根目录。选择全局或具体模型，为每个档位选音轨。默认操作后播报，勾选启动播报可在开机或加载模型时播放。新音轨可在语音管理中导入或录制。
+                        </p>
                     </template></UModal
                 >
                 <fieldset :disabled="!!r.busy" class="etx-stack">
@@ -159,20 +163,21 @@
                     <div class="etx-work">
                         <nav aria-label="EdgeTX">
                             <button
-                                v-for="(title, i) in sections"
+                                v-for="i in sectionOrder"
                                 v-show="!r.monochrome || ![2, 3].includes(i)"
-                                :key="title"
+                                :key="i"
                                 :class="{ active: r.current === i }"
                                 :aria-current="r.current === i ? 'page' : undefined"
                                 :disabled="disabled(i)"
                                 @click="r.current = i"
                             >
-                                <UIcon :name="icons[i]" />{{ title }}
+                                <UIcon :name="icons[i]" />{{ sections[i] }}
                             </button>
                         </nav>
                         <div :key="r.current" class="etx-body">
                             <EdgeTxOverview v-if="r.current === 0" />
                             <EdgeTxAudioEditor v-else-if="r.current === 1" />
+                            <EdgeTxVoiceBindings v-else-if="r.current === 8" />
                             <p v-else-if="[2, 3].includes(r.current) && !r.isColor" class="etx-panel">
                                 请先在上方选择彩屏遥控器型号或屏幕尺寸。黑白屏支持语音和文件管理。
                             </p>
@@ -198,7 +203,7 @@
                         color="neutral"
                         variant="outline"
                         :disabled="!!r.busy || !hasExports"
-                        @click="r.run('打包…', () => exportZip('EdgeTX-changes.zip', async () => r.changes))"
+                        @click="r.run('打包…', () => exportZip('EdgeTX-changes.zip', () => r.checkedChanges()))"
                         >导出 ZIP</UButton
                     >
                     <UButton :disabled="!!r.busy || !r.modified" @click="r.review = true">查看并应用</UButton>
@@ -267,9 +272,18 @@
                             <div v-for="c in r.changes" :key="c.path" class="etx-row">
                                 <strong>{{ c.after === null ? "删除" : c.before === null ? "新增" : "覆盖" }}</strong
                                 ><code>{{ c.path }}</code>
+                                <span v-if="c.voice"
+                                    >语音绑定 · {{ c.voice.title }} ·
+                                    {{ [...c.voice.bindings.values()].join("、") }}</span
+                                >
                                 <span>{{ c.data && c.data !== "dir" ? sizeLabel(c.data.size) : "" }}</span>
                                 <UButton
-                                    v-if="c.after !== null && c.before !== null && !hasRemoval"
+                                    v-if="
+                                        c.after !== null &&
+                                        c.before !== null &&
+                                        !hasRemoval &&
+                                        !lockedVoicePath(c, r.changes)
+                                    "
                                     size="xs"
                                     variant="ghost"
                                     color="neutral"
@@ -283,6 +297,7 @@
                                         c.data !== 'dir' &&
                                         c.before !== null &&
                                         !hasRemoval &&
+                                        !lockedVoicePath(c, r.changes) &&
                                         !isAudioPath(c.path)
                                     "
                                     size="xs"
@@ -312,7 +327,7 @@
                             <UButton
                                 v-else
                                 :disabled="!!r.busy || !hasExports"
-                                @click="r.run('打包…', () => exportZip('EdgeTX-changes.zip', async () => r.changes))"
+                                @click="r.run('打包…', () => exportZip('EdgeTX-changes.zip', () => r.checkedChanges()))"
                                 >导出 ZIP</UButton
                             >
                         </div>
@@ -381,9 +396,10 @@ import { isPwaContext } from "@/js/utils/checkCompatibility";
 import { registerUnsavedChangesForComponent } from "@/js/edgetx/leave";
 import { useRadio, sections } from "@/stores/edgetx/device";
 import { profiles, color } from "@/js/edgetx/profiles";
-import { sensitive, type Change } from "@/js/edgetx/changes";
+import { sensitive, lockedVoicePath, type Change } from "@/js/edgetx/changes";
 import { sizeLabel, key, leaf, parent, isAudioPath, namePart, join } from "@/js/edgetx/filesystem";
 import { exportZip } from "@/js/edgetx/archive";
+const EdgeTxVoiceBindings = defineAsyncComponent(() => import("./edgetx/EdgeTxVoiceBindings.vue"));
 const EdgeTxAudioEditor = defineAsyncComponent(() => import("./edgetx/EdgeTxAudioEditor.vue"));
 const EdgeTxImageEditor = defineAsyncComponent(() => import("./edgetx/EdgeTxImageEditor.vue"));
 const EdgeTxThemes = defineAsyncComponent(() => import("./edgetx/EdgeTxThemes.vue"));
@@ -435,7 +451,9 @@ const icons = [
     "i-lucide-cloud-download",
     "i-lucide-folder-open",
     "i-lucide-history",
+    "i-lucide-toggle-right",
 ];
+const sectionOrder = [0, 1, 8, 2, 3, 4, 5, 6, 7];
 const screenOptions = Object.entries(profiles).map(([value, radios]) => [
     { value, label: `${value} · ${color(value) ? "彩屏" : "黑白屏"}` },
     ...radios.map((name) => ({ value: name, label: `${name} · ${value}` })),
@@ -463,7 +481,7 @@ function clear() {
     if (confirm("清空全部待修改项？")) r.changes = [];
 }
 function disconnect() {
-    if (!r.modified || confirm("放弃待修改项并断开？")) r.reset();
+    if (!(r.modified || r.hasDrafts) || confirm("放弃待修改项和草稿并断开？")) r.reset();
 }
 function skip(c: Change) {
     r.changes = r.changes.filter((x) => x !== c);
@@ -487,9 +505,12 @@ watch(
 watch([() => r.changes, () => r.review], () => {
     ack.value = false;
 });
-registerUnsavedChangesForComponent(() => !!r.busy, () => r.modified);
+registerUnsavedChangesForComponent(
+    () => !!r.busy,
+    () => r.modified || r.hasDrafts,
+);
 function unload(event: BeforeUnloadEvent) {
-    if (r.modified || r.busy) {
+    if (r.modified || r.hasDrafts || r.busy) {
         event.preventDefault();
         event.returnValue = true;
     }

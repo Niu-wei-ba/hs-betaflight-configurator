@@ -2,6 +2,7 @@ import vuePlugin from "eslint-plugin-vue";
 import prettierPlugin from "eslint-plugin-prettier";
 import unusedImportsPlugin from "eslint-plugin-unused-imports";
 import vueParser from "vue-eslint-parser";
+import tsParser from "@typescript-eslint/parser";
 
 export default [
     {
@@ -58,5 +59,17 @@ export default [
             parser: vueParser,
         },
         processor: "vue/vue",
+    },
+    {
+        files: ["src/components/tabs/EdgeTxTab.vue", "src/components/tabs/edgetx/*.vue"],
+        languageOptions: { parserOptions: { parser: tsParser } },
+        // Use the same TypeScript formatting as lint-staged for nested expressions.
+        rules: { indent: "off", "prettier/prettier": "error" },
+    },
+    {
+        files: ["src/js/edgetx/*.ts", "src/stores/edgetx/*.ts", "test/edgetx/*.ts"],
+        languageOptions: { parser: tsParser },
+        plugins: { "unused-imports": unusedImportsPlugin },
+        rules: { "no-var": "error", "prefer-template": "error", "unused-imports/no-unused-imports": "error" },
     },
 ];
