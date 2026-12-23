@@ -94,7 +94,8 @@ function A.setLang(code)
   for _, c in ipairs(A.LANGUAGES) do if c == code then lang = c end end
   if lang == "cn" then
     local gs = getGeneralSettings and getGeneralSettings()
-    if not gs or (gs.language ~= "cn" and gs.language ~= "zh") or
+    local language = string.lower(gs and gs.language or "")
+    if (language ~= "cn" and language ~= "zh") or
       not lcd or not lcd.sizeText or lcd.sizeText("定位",0) <= 0 then lang = "en" end
   end
   A.lang = lang

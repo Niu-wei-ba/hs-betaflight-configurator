@@ -2814,7 +2814,8 @@ local function create(zone, options)
     if ok then ctx.w = w end
   end
   local gs = getGeneralSettings and getGeneralSettings()
-  if gs and (gs.language=="cn" or gs.language=="zh") and lcd.sizeText("定位",0) > 0 and lcd.sizeText("定位",0) == 2*lcd.sizeText("定",0) then
+  local language = string.lower(gs and gs.language or "")
+  if (language == "cn" or language == "zh") and lcd.sizeText("定位",0) > 0 and lcd.sizeText("定位",0) == 2*lcd.sizeText("定",0) then
     local chunk = loadScript("/WIDGETS/WINGMAN/cn.lua")
     ctx.cn = chunk and chunk()
   end

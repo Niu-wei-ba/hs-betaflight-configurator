@@ -290,6 +290,7 @@ describe("Isolated simulator script trials", () => {
             const battery = parseTable(await trial(config));
             expect(battery.models).toMatchObject({ [filename]: { batteryIds: [expect.any(String)] } });
             if (model === "gx12") {
+                expect(files.has(`edgetx-web/${card}/RADIO/radio.yml`)).toBe(false);
                 const screen = demo.screens[0];
                 expect(screen.type).toBe("SCRIPT");
                 expect(await trial(`SCRIPTS/TELEMETRY/${screen.u.script.file}.lua`)).toContain("Flight Wingman");
@@ -301,6 +302,19 @@ describe("Isolated simulator script trials", () => {
             }
         },
     );
+
+    it.each([bundled, wingman])("loads Chinese glyphs only on the temporary TX16S card for $name", async (entry) => {
+        const { files, put, install, ctl } = storage();
+        const personal = blob('uiLanguage: "en"\nttsLanguage: "de"\nstickMode: 2\n');
+        put(`${tx}/RADIO/radio.yml`, personal);
+        const variant = await install("tx16s", entry);
+        const card = await prepareTrial("tx16s", variant, ctl.signal);
+        const settings = files.get(`edgetx-web/${card}/RADIO/radio.yml`);
+        expect(settings).toBeInstanceOf(Blob);
+        expect(parse(await (settings as Blob).text())).toMatchObject({ uiLanguage: "cn", ttsLanguage: "en" });
+        await clearTrial("tx16s");
+        expect(files.get(`${tx}/RADIO/radio.yml`)).toBe(personal);
+    });
 
     it("discards trial location logs on exit without clearing unrelated personal files", async () => {
         const { files, put, install, ctl } = storage();

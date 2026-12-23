@@ -133,6 +133,18 @@
                     <p v-else role="status" :class="{ 'text-error': plane.gps.state === 'error' }">
                         {{ plane.gps.message }}
                     </p>
+                    <div v-if="plane.gps.state === 'error'" class="gx-actions">
+                        <UButton
+                            color="neutral"
+                            size="xs"
+                            variant="outline"
+                            icon="i-lucide-copy"
+                            @click="copySimulatorLink"
+                        >
+                            复制模拟器链接
+                        </UButton>
+                        <span role="status" class="select-all break-all">{{ copyStatus }}</span>
+                    </div>
                     <p v-if="radio.needsDiscovery && plane.gps.fix">
                         已有模型可在遥测菜单搜索 GPS 传感器。商店试运行会自动配置。
                     </p>
@@ -367,6 +379,25 @@ const gpsActive = computed(() => plane.gps.state === "pending" || plane.gps.stat
 const gpsAction = computed(
     () => ({ off: "使用浏览器定位", pending: "取消定位", ready: "停止定位", error: "重新定位" })[plane.gps.state],
 );
+const copyStatus = ref("");
+watch(
+    () => plane.gps.state,
+    () => {
+        copyStatus.value = "";
+    },
+);
+
+async function copySimulatorLink() {
+    const link = new URL("./", location.href);
+    link.search = new URLSearchParams({ "edgetx-simulator": "1", radio: radio.model, "lua-shop": "1" }).toString();
+    try {
+        await navigator.clipboard.writeText(link.href);
+        copyStatus.value = "已复制，请在 Chrome 或 Edge 中打开。";
+    } catch {
+        copyStatus.value = link.href;
+    }
+}
+
 const powerLabels = { off: "开机", starting: "开机中", on: "保存并关机", saving: "正在保存" };
 const sides = ["left", "right"] as const;
 const mirror = reactive(useGxMirror(radio));

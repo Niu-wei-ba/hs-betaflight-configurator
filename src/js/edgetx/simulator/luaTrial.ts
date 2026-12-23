@@ -27,6 +27,17 @@ import { sensorDefinitions } from "./aircraft";
 import type { RadioModel } from "./radio";
 import { simulatorDisk } from "./virtualCard";
 
+// TX16S loads its CJK glyphs only for the Chinese menu. Lua voice files live under SOUNDS/en.
+const tx16sTrialSettings = `semver: 3.1.0
+board: tx16s
+uiLanguage: "cn"
+ttsLanguage: "en"
+vBatMin: 67
+vBatMax: 83
+vBatWarn: 66
+currModelFilename: "model1.yml"
+`;
+
 export function trialModel(variant: Variant) {
     const header = `semver: 3.1.0
 header:
@@ -89,6 +100,10 @@ export async function prepareTrial(model: RadioModel, variant: Variant, signal: 
     await clearTrial(model);
     const folder = await root.getDirectoryHandle(id, { create: true });
     const target = await Card.open(folder as Parameters<typeof Card.open>[0]);
+    if (model === "tx16s") {
+        await target.put("RADIO", "dir");
+        await target.put("RADIO/radio.yml", new Blob([tx16sTrialSettings]));
+    }
     await target.put("LOGS", "dir");
     await target.put("MODELS", "dir");
     await target.put(demo.path, new Blob([demo.text]));

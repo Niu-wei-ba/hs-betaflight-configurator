@@ -29,12 +29,16 @@ const position = (changes: Partial<GeolocationCoordinates> = {}, timestamp = 100
     ({ coords: { ...coords, ...changes }, timestamp }) as GeolocationPosition;
 const failure = (code: number) => ({ code }) as GeolocationPositionError;
 
-function setup() {
+function setup(quickFix = false) {
+    const getCurrentPosition =
+        vi.fn<(send: PositionCallback, fail: PositionErrorCallback, options: PositionOptions) => void>();
     const watchPosition = vi.fn(
         (_success: PositionCallback, _error: PositionErrorCallback, _opts: PositionOptions) => 0,
     );
     const clearWatch = vi.fn();
-    vi.stubGlobal("navigator", { geolocation: { watchPosition, clearWatch } });
+    vi.stubGlobal("navigator", {
+        geolocation: { watchPosition, clearWatch, getCurrentPosition: quickFix ? getCurrentPosition : undefined },
+    });
     const scope = effectScope();
     const location = scope.run(useAircraftLocation)!;
     onTestFinished(() => {
@@ -42,7 +46,7 @@ function setup() {
         vi.useRealTimers();
         vi.unstubAllGlobals();
     });
-    return { ...location, scope, watchPosition, clearWatch };
+    return { ...location, scope, watchPosition, clearWatch, getCurrentPosition };
 }
 
 it("waits for explicit permission, preserves a stationary fix, and ignores out-of-order samples", () => {
@@ -89,18 +93,15 @@ it("ignores callbacks from a stopped or disposed session even if the browser reu
     expect(fix.value).toBeUndefined();
 });
 
-it.each([
-    [1, "权限"],
-    [3, "超时"],
-] as const)("clears coordinates after browser error %s and allows retry", (code, text) => {
+it("clears coordinates after permission is revoked and waits for a user retry", () => {
     const { start, watchPosition, clearWatch, state, fix, message } = setup();
     start();
     const [send, fail] = watchPosition.mock.calls[0];
     send(position());
-    fail(failure(code));
+    fail(failure(1));
     send(position());
     expect(state.value).toBe("error");
-    expect(message.value).toContain(text);
+    expect(message.value).toContain("权限");
     expect(fix.value).toBeUndefined();
     expect(clearWatch).toHaveBeenCalledTimes(1);
     start();
@@ -163,4 +164,213 @@ it("explains an unavailable system location provider when starting", () => {
     watchPosition.mock.calls[0][1](failure(2));
     expect(state.value).toBe("error");
     expect(message.value).toContain("定位服务");
+});
+
+it("obtains a recent browser fix without waiting for high accuracy and refines it with live readings", () => {
+    const { start, getCurrentPosition, watchPosition, state, fix } = setup(true);
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    start();
+    start();
+    expect(getCurrentPosition).toHaveBeenCalledOnce();
+    const [first, , options] = getCurrentPosition.mock.calls[0];
+    expect(options.enableHighAccuracy).toBe(false);
+    expect(options.maximumAge).toBeGreaterThan(0);
+    expect(options.maximumAge).toBeLessThanOrEqual(30000);
+    expect(watchPosition).not.toHaveBeenCalled();
+    first(position({ accuracy: 360 }));
+    expect(state.value).toBe("ready");
+    expect(fix.value?.accuracy).toBe(360);
+    const [next, , live] = watchPosition.mock.calls[0];
+    expect(live.enableHighAccuracy).toBe(true);
+    expect(live.maximumAge).toBe(0);
+    next(position({ longitude: 121 }, 999));
+    expect(fix.value?.longitude).toBe(0);
+    next(position({ longitude: 88 }, 1001));
+    expect(fix.value).toEqual({ ...coords, longitude: 88 });
+});
+
+it.each([2, 3])("automatically recovers after the first browser request fails with %i", (code) => {
+    const { start, getCurrentPosition, watchPosition, state, message, fix } = setup(true);
+    start();
+    const [old, fail] = getCurrentPosition.mock.calls[0];
+    fail(failure(code));
+    expect(state.value).toBe("pending");
+    expect(message.value).toContain("重试");
+    expect(fix.value).toBeUndefined();
+    expect(watchPosition).toHaveBeenCalledOnce();
+    const [next, , options] = watchPosition.mock.calls[0];
+    expect(options.maximumAge).toBe(0);
+    expect(options.timeout).toBeGreaterThan(15000);
+    old(position());
+    expect(fix.value).toBeUndefined();
+    next(position({ longitude: -1 }));
+    expect(state.value).toBe("ready");
+    expect(fix.value?.longitude).toBe(-1);
+});
+
+it("never starts tracking from a cancelled or denied first request", () => {
+    const { start, stop, getCurrentPosition, watchPosition, state, fix, message } = setup(true);
+    start();
+    const [old, oldFail] = getCurrentPosition.mock.calls[0];
+    stop();
+    start();
+    old(position());
+    oldFail(failure(2));
+    expect(state.value).toBe("pending");
+    getCurrentPosition.mock.calls[1][1](failure(1));
+    expect(state.value).toBe("error");
+    expect(message.value).toContain("权限");
+    expect(watchPosition).not.toHaveBeenCalled();
+    expect(fix.value).toBeUndefined();
+});
+
+it("drops stale GPS immediately on tracking timeout and restores it using fresh positions only", () => {
+    const { start, getCurrentPosition, watchPosition, clearWatch, fix, message, state } = setup(true);
+    start();
+    getCurrentPosition.mock.calls[0][0](position());
+    const [old, fail] = watchPosition.mock.calls[0];
+    old(position({ longitude: 10 }, 2000));
+    fail(failure(3));
+    expect(message.value).toContain("超时");
+    expect(state.value).toBe("pending");
+    expect(clearWatch).toHaveBeenCalledOnce();
+    const [next, , options] = watchPosition.mock.calls[1];
+    expect(options).toMatchObject({ enableHighAccuracy: false, maximumAge: 0 });
+    old(position({ longitude: 99 }, 3000));
+    next(position({ longitude: 10 }, 2000));
+    expect(fix.value).toBeUndefined();
+    next(position({ longitude: -1 }, 3001));
+    expect(fix.value?.longitude).toBe(-1);
+    expect(state.value).toBe("ready");
+});
+
+it("stops repeated timeouts, explains how to recover and ignores late fixes", () => {
+    const { start, getCurrentPosition, watchPosition, clearWatch, fix, message, state } = setup(true);
+    start();
+    getCurrentPosition.mock.calls[0][1](failure(3));
+    const [old, fail] = watchPosition.mock.calls[0];
+    fail(failure(3));
+    expect(message.value).toContain("超时");
+    expect(message.value).toContain("定位服务");
+    expect(message.value).toContain("Chrome 或 Edge");
+    expect(state.value).toBe("error");
+    expect(clearWatch).toHaveBeenCalledOnce();
+    old(position());
+    expect(fix.value).toBeUndefined();
+    expect(watchPosition).toHaveBeenCalledOnce();
+    start();
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+});
+
+it("bounds recovery even when a provider replays the old sample and then goes silent", () => {
+    vi.useFakeTimers();
+    const { start, getCurrentPosition, watchPosition, clearWatch, state, fix } = setup(true);
+    start();
+    getCurrentPosition.mock.calls[0][0](position());
+    watchPosition.mock.calls[0][0](position({}, 1500));
+    watchPosition.mock.calls[0][1](failure(3));
+    const [next, , options] = watchPosition.mock.calls[1];
+    next(position({}, 1500));
+    expect(fix.value).toBeUndefined();
+    vi.advanceTimersByTime(options.timeout! + 1);
+    expect(state.value).toBe("error");
+    expect(clearWatch).toHaveBeenCalledTimes(2);
+    next(position({ longitude: 77 }, 2000));
+    expect(fix.value).toBeUndefined();
+});
+
+it("cancels an automatic retry without letting it stop a different session", () => {
+    vi.useFakeTimers();
+    const { start, stop, getCurrentPosition, watchPosition, fix, state } = setup(true);
+    start();
+    getCurrentPosition.mock.calls[0][1](failure(3));
+    const [old, fail] = watchPosition.mock.calls[0];
+    stop();
+    start();
+    getCurrentPosition.mock.calls[1][0](position({ longitude: 99 }));
+    old(position({ longitude: -70 }, 2000));
+    fail(failure(1));
+    vi.advanceTimersByTime(60000);
+    expect(state.value).toBe("ready");
+    expect(fix.value?.longitude).toBe(99);
+});
+
+it.each([2, 3])("keeps tracking at regular accuracy if high accuracy reports %i", (code) => {
+    vi.useFakeTimers();
+    const { start, getCurrentPosition, watchPosition, state, fix } = setup(true);
+    start();
+    getCurrentPosition.mock.calls[0][0](position({ accuracy: 250 }));
+    watchPosition.mock.calls[0][1](failure(code));
+    expect(state.value).toBe("pending");
+    const [send, , options] = watchPosition.mock.calls[1];
+    expect(options).toMatchObject({ enableHighAccuracy: false, maximumAge: 0 });
+    send(position({ accuracy: 999 }, 999));
+    expect(fix.value).toBeUndefined();
+    // Stationary Chromium providers can confirm the quick fix with the same timestamp.
+    send(position({ accuracy: 210 }, 1000));
+    vi.advanceTimersByTime(3600000);
+    expect(state.value).toBe("ready");
+    expect(fix.value?.accuracy).toBe(210);
+    expect(watchPosition).toHaveBeenCalledTimes(2);
+    send(position({ longitude: 35, accuracy: 95 }, 3000));
+    expect(fix.value?.longitude).toBe(35);
+});
+
+it("cancelling a downgraded watch prevents restored coordinates from reaching a disconnected model", () => {
+    vi.useFakeTimers();
+    const { start, stop, getCurrentPosition, watchPosition, state, fix, clearWatch } = setup(true);
+    start();
+    getCurrentPosition.mock.calls[0][0](position());
+    const [send, fail] = watchPosition.mock.calls[0];
+    send(position({ longitude: 5 }, 2000));
+    fail(failure(3));
+    stop();
+    watchPosition.mock.calls[1][0](position({ longitude: 25 }, 3000));
+    vi.advanceTimersByTime(60000);
+    expect(clearWatch).toHaveBeenCalledTimes(2);
+    expect(state.value).toBe("off");
+    expect(fix.value).toBeUndefined();
+});
+
+it.each([
+    ["prompt", "等待授权"],
+    ["granted", "网站已获授权"],
+    ["denied", "权限未开启"],
+])("distinguishes %s from unavailable GPS after automatic recovery fails", async (permission, hint) => {
+    const { start, getCurrentPosition, watchPosition, message, state, fix } = setup(true);
+    Object.assign(navigator, { permissions: { query: async () => ({ state: permission }) } });
+    start();
+    getCurrentPosition.mock.calls[0][1](failure(3));
+    await Promise.resolve();
+    watchPosition.mock.calls[0][1](failure(3));
+    expect(state.value).toBe("error");
+    expect(fix.value).toBeUndefined();
+    expect(message.value).toContain(hint);
+});
+
+it("ends a silent permission prompt without tracking a late location", async () => {
+    vi.useFakeTimers();
+    const { start, getCurrentPosition, watchPosition, state, message, fix } = setup(true);
+    Object.assign(navigator, { permissions: { query: async () => ({ state: "prompt" }) } });
+    start();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(state.value).toBe("error");
+    expect(message.value).toContain("等待授权");
+    getCurrentPosition.mock.calls[0][0](position());
+    expect(fix.value).toBeUndefined();
+    expect(watchPosition).not.toHaveBeenCalled();
+});
+
+it("explains a pending browser permission before timeouts without reviving a cancelled request", async () => {
+    const { start, stop, message, state } = setup(true);
+    Object.assign(navigator, { permissions: { query: async () => ({ state: "prompt" }) } });
+    start();
+    stop();
+    await Promise.resolve();
+    expect(state.value).toBe("off");
+    expect(message.value).toContain("已关闭");
+    start();
+    await Promise.resolve();
+    expect(state.value).toBe("pending");
+    expect(message.value).toContain("允许");
 });

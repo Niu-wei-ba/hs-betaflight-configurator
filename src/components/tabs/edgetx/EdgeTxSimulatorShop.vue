@@ -110,7 +110,9 @@ void online(controller.signal)
     });
 
 function instruction(variant: Variant) {
-    if (variant.type === "WIDGETS") return "在 UI Setup → Screen 1 → Setup widgets 添加组件。";
+    if (variant.type === "WIDGETS") {
+        return "试运行已启用中文字库。手动添加请进入 UI Setup → Screen 1 → Setup widgets，显示中文需将菜单语言设为简体中文。";
+    }
     if (variant.type === "TELEMETRY") return "在 MDL → DISPLAY 选择 Script，绑定后按 TELE 打开。";
     return "按 SYS，在工具菜单选择脚本并按 ENT。";
 }

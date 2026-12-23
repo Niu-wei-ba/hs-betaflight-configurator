@@ -28,15 +28,15 @@
         "800x480"
       ],
       "steps": [
-        "请在当前模型添加全屏 Wingman 组件。",
+        "请在当前模型添加全屏 Wingman 组件。显示中文需要把遥控器菜单语言设为简体中文。",
         "在工具菜单打开 Flight Bag 设置模块和语言。"
       ],
       "files": [
         {
           "source": "scripts__flightbag__apps.lua",
           "path": "SCRIPTS/FLIGHTBAG/apps.lua",
-          "sha256": "1df23ff4a603872778abc98ee98236c49e67f9356fe11f682ce3b6da902eef57",
-          "bytes": 18747,
+          "sha256": "3bf310a87e200944739e78dc8c8bdce886933f0c5dc20be0a97720184f0760c0",
+          "bytes": 18791,
           "history": [
             {
               "sha256": "541193f927e55a55ec8f2c68834406ea1a29508d731cd8eafd9be0430efca750",
@@ -45,6 +45,10 @@
             {
               "sha256": "79c101b1e92312fb86df9629108b3052f715af2b03c6908b29ffd74b41076230",
               "version": "中文测试版 1"
+            },
+            {
+              "sha256": "1df23ff4a603872778abc98ee98236c49e67f9356fe11f682ce3b6da902eef57",
+              "version": "中文公开测试版"
             }
           ]
         },
@@ -89,12 +93,16 @@
         {
           "source": "scripts__flightbag__lang__cn.lua",
           "path": "SCRIPTS/FLIGHTBAG/lang/cn.lua",
-          "sha256": "f103f1a5cffdcdd009ca8fd1468d9aa8b9aea35c29474a6ebbbb0b753992c818",
-          "bytes": 8737,
+          "sha256": "9e5f0746ab79eb310bdbcc38014a932b3fbebcedaf4a12052f30ccc62101deed",
+          "bytes": 8652,
           "history": [
             {
               "sha256": "05267c9103fb51e203d9a24f381babbfc844ebc1c99667b21029d2618092881d",
               "version": "中文测试版 1"
+            },
+            {
+              "sha256": "f103f1a5cffdcdd009ca8fd1468d9aa8b9aea35c29474a6ebbbb0b753992c818",
+              "version": "中文公开测试版"
             }
           ]
         },
@@ -195,9 +203,14 @@
         {
           "source": "scripts__gpshomer__lang__cn.lua",
           "path": "SCRIPTS/GPSHOMER/lang/cn.lua",
-          "sha256": "908c44553d7435e80db7a2a6599ba88baab85f66b7db8ae48d81824940fc5b7b",
-          "bytes": 2562,
-          "history": []
+          "sha256": "5febd8dd85ca4c7954ffbaa76327829e97e89e4034575dbe56eac269536fc95b",
+          "bytes": 2559,
+          "history": [
+            {
+              "sha256": "908c44553d7435e80db7a2a6599ba88baab85f66b7db8ae48d81824940fc5b7b",
+              "version": "中文公开测试版"
+            }
+          ]
         },
         {
           "source": "scripts__gpshomer__lang__de.lua",
@@ -258,9 +271,14 @@
         {
           "source": "scripts__lipony__lang__cn.lua",
           "path": "SCRIPTS/LIPONY/lang/cn.lua",
-          "sha256": "3a83f249922cfc0a1f7adbf83e3924a7c5f5e96906cae07575bc811f7d6abd98",
-          "bytes": 3000,
-          "history": []
+          "sha256": "b2029aa0af505e04945c0a66a25571c7f9ac8c9773f8f442a37eb45f1fe5f6c3",
+          "bytes": 2964,
+          "history": [
+            {
+              "sha256": "3a83f249922cfc0a1f7adbf83e3924a7c5f5e96906cae07575bc811f7d6abd98",
+              "version": "中文公开测试版"
+            }
+          ]
         },
         {
           "source": "scripts__lipony__lang__de.lua",
@@ -314,9 +332,14 @@
         {
           "source": "scripts__sntnl__lang__cn.lua",
           "path": "SCRIPTS/SNTNL/lang/cn.lua",
-          "sha256": "71c9da3969242b9dc4b93f64571ba274e7f206fec175b12553e35c7e7091800a",
-          "bytes": 2152,
-          "history": []
+          "sha256": "41fe3ca715831a233936a8c30377e9bc5dbc2ab4b292dca7bb9b8372ac7d3ca2",
+          "bytes": 2118,
+          "history": [
+            {
+              "sha256": "71c9da3969242b9dc4b93f64571ba274e7f206fec175b12553e35c7e7091800a",
+              "version": "中文公开测试版"
+            }
+          ]
         },
         {
           "source": "scripts__sntnl__lang__de.lua",
@@ -377,9 +400,14 @@
         {
           "source": "scripts__wingman__lang__cn.lua",
           "path": "SCRIPTS/WINGMAN/lang/cn.lua",
-          "sha256": "1c5effcdeb997a9e830d5a5e5264c38b27bb1e55fd14cd743e858e0c65b93095",
-          "bytes": 2518,
-          "history": []
+          "sha256": "df5f51ea5b6fb47c190752d97b465eccbc1217a0fae62acdc64711afe8e5c25b",
+          "bytes": 2524,
+          "history": [
+            {
+              "sha256": "1c5effcdeb997a9e830d5a5e5264c38b27bb1e55fd14cd743e858e0c65b93095",
+              "version": "中文公开测试版"
+            }
+          ]
         },
         {
           "source": "scripts__wingman__lang__de.lua",
@@ -740,12 +768,20 @@
         {
           "source": "widgets__wingman__cn.lua",
           "path": "WIDGETS/WINGMAN/cn.lua",
-          "sha256": "9112afa0721782b79e48f4d6fb7c629750b6bf50b5b33a48773a0a3a231e2c7c",
-          "bytes": 5161,
+          "sha256": "0d5568cb4bb06f20e3ff14ea694efd5bb947313c3bbd76b891c941f17dd359b7",
+          "bytes": 5464,
           "history": [
             {
               "sha256": "662cde1cec528fbd48f40e42e33d33b51ac023bc6d63d686a506ad4df135f8f9",
               "version": "中文测试版 1"
+            },
+            {
+              "sha256": "9112afa0721782b79e48f4d6fb7c629750b6bf50b5b33a48773a0a3a231e2c7c",
+              "version": "中文公开测试版"
+            },
+            {
+              "sha256": "030b617ca7da49e6b3858cb2f92060386165c2a70735cf04bffa2f398b00d96a",
+              "version": "彩屏汉化修订版"
             }
           ]
         },
@@ -759,8 +795,8 @@
         {
           "source": "widgets__wingman__main.lua",
           "path": "WIDGETS/WINGMAN/main.lua",
-          "sha256": "47e818f2cb057336eddbff56070e9e35257cc162d89044ecce00c9f7dd510963",
-          "bytes": 139054,
+          "sha256": "11aad62930b7a6d4f21e696c95e85cbca2a35dd41d97cc492a63a344eb7044bc",
+          "bytes": 139103,
           "history": [
             {
               "sha256": "428cb1e5ad6c76be7f776a82e19561f2f5c08b7936ae39ee19f98fa4e8b0f8da",
@@ -769,6 +805,10 @@
             {
               "sha256": "fc05d662d24cd1850e1128b7ba87d3fbb21c1262c2790321ded4317a8a2ed3c0",
               "version": "中文测试版 1"
+            },
+            {
+              "sha256": "47e818f2cb057336eddbff56070e9e35257cc162d89044ecce00c9f7dd510963",
+              "version": "中文公开测试版"
             }
           ]
         },
@@ -849,9 +889,14 @@
         {
           "source": "scripts__gpshomer__lang__cn.lua",
           "path": "SCRIPTS/GPSHOMER/lang/cn.lua",
-          "sha256": "908c44553d7435e80db7a2a6599ba88baab85f66b7db8ae48d81824940fc5b7b",
-          "bytes": 2562,
-          "history": []
+          "sha256": "5febd8dd85ca4c7954ffbaa76327829e97e89e4034575dbe56eac269536fc95b",
+          "bytes": 2559,
+          "history": [
+            {
+              "sha256": "908c44553d7435e80db7a2a6599ba88baab85f66b7db8ae48d81824940fc5b7b",
+              "version": "中文公开测试版"
+            }
+          ]
         },
         {
           "source": "scripts__gpshomer__lang__de.lua",
@@ -912,9 +957,14 @@
         {
           "source": "scripts__lipony__lang__cn.lua",
           "path": "SCRIPTS/LIPONY/lang/cn.lua",
-          "sha256": "3a83f249922cfc0a1f7adbf83e3924a7c5f5e96906cae07575bc811f7d6abd98",
-          "bytes": 3000,
-          "history": []
+          "sha256": "b2029aa0af505e04945c0a66a25571c7f9ac8c9773f8f442a37eb45f1fe5f6c3",
+          "bytes": 2964,
+          "history": [
+            {
+              "sha256": "3a83f249922cfc0a1f7adbf83e3924a7c5f5e96906cae07575bc811f7d6abd98",
+              "version": "中文公开测试版"
+            }
+          ]
         },
         {
           "source": "scripts__lipony__lang__de.lua",
@@ -968,9 +1018,14 @@
         {
           "source": "scripts__sntnl__lang__cn.lua",
           "path": "SCRIPTS/SNTNL/lang/cn.lua",
-          "sha256": "71c9da3969242b9dc4b93f64571ba274e7f206fec175b12553e35c7e7091800a",
-          "bytes": 2152,
-          "history": []
+          "sha256": "41fe3ca715831a233936a8c30377e9bc5dbc2ab4b292dca7bb9b8372ac7d3ca2",
+          "bytes": 2118,
+          "history": [
+            {
+              "sha256": "71c9da3969242b9dc4b93f64571ba274e7f206fec175b12553e35c7e7091800a",
+              "version": "中文公开测试版"
+            }
+          ]
         },
         {
           "source": "scripts__sntnl__lang__de.lua",
@@ -1036,9 +1091,14 @@
         {
           "source": "scripts__wingman__lang__cn.lua",
           "path": "SCRIPTS/WINGMAN/lang/cn.lua",
-          "sha256": "1c5effcdeb997a9e830d5a5e5264c38b27bb1e55fd14cd743e858e0c65b93095",
-          "bytes": 2518,
-          "history": []
+          "sha256": "df5f51ea5b6fb47c190752d97b465eccbc1217a0fae62acdc64711afe8e5c25b",
+          "bytes": 2524,
+          "history": [
+            {
+              "sha256": "1c5effcdeb997a9e830d5a5e5264c38b27bb1e55fd14cd743e858e0c65b93095",
+              "version": "中文公开测试版"
+            }
+          ]
         },
         {
           "source": "scripts__wingman__lang__de.lua",
@@ -1445,6 +1505,7 @@
     }
   ],
   "changelog": [
+    "修复彩屏中文语言识别和部分固件缺字问题。",
     "公开测试版采用新的普通话语音，分黑白屏和彩屏下载，支持从原版和两个本地测试版升级。",
     "中文测试版 2 修复遥测过期误判、找机退出与换电、定位缓存、二维码刷新、分电池阈值和自选语音保留问题。",
     "基于原版 1.5.1 的本地测试包，包含中文语音、双屏适配及定位保护。"
