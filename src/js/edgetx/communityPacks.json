@@ -1,0 +1,98 @@
+[
+    {
+        "id": "full",
+        "name": "EdgeTX 最全中文",
+        "kind": "系统语音",
+        "tracks": 337,
+        "system": 208,
+        "archive": {
+            "sha256": "d291e0e62086e993d0f81d86232ce891a85cde3f6d028d3d2e84f79312364596",
+            "bytes": 8573745
+        },
+        "preview": {
+            "sha256": "b37f1a658f7c3c91746436a7d6a98f9321f85138ca513fa2586cab1ba03e5727",
+            "bytes": 58386,
+            "file": "SYSTEM/hello.wav"
+        }
+    },
+    {
+        "id": "t16",
+        "name": "Jumper T16 中文",
+        "kind": "系统语音",
+        "tracks": 249,
+        "system": 198,
+        "archive": {
+            "sha256": "21f01df46a603467055de647987ca1f3bce863cb7db39924e5f8830a2e08dbd8",
+            "bytes": 5886188
+        },
+        "preview": {
+            "sha256": "56c89f3e98ba277b259825051811c0eccab5b77205936582dda465dc7378e8b6",
+            "bytes": 30080,
+            "file": "fm-1.wav"
+        }
+    },
+    {
+        "id": "lj",
+        "name": "雷军",
+        "kind": "提示与开关",
+        "tracks": 17,
+        "system": 8,
+        "archive": {
+            "sha256": "d63326acd68922013072c640547b26c59045b89f165bda976ec1ff88247076c9",
+            "bytes": 5557540
+        },
+        "preview": {
+            "sha256": "5c0bdd52896300e701c05bf8b3a65ffd8f4e4b2848198ad6735d8211149b9eb0",
+            "bytes": 117908,
+            "file": "SYSTEM/hello.wav"
+        }
+    },
+    {
+        "id": "ly",
+        "name": "李云龙",
+        "kind": "开关语音",
+        "tracks": 20,
+        "system": 0,
+        "archive": {
+            "sha256": "9e77dca4af5645f63d6a7cf0098b9a5938fce453d40467afe32561d6321f0216",
+            "bytes": 1628049
+        },
+        "preview": {
+            "sha256": "64a8d3daef1fbd9be9f2c63f269f16092ca753ac7bd057e41913b1660eb9d470",
+            "bytes": 33482,
+            "file": "ly0019.wav"
+        }
+    },
+    {
+        "id": "qg",
+        "name": "窃格瓦拉",
+        "kind": "开关语音",
+        "tracks": 6,
+        "system": 0,
+        "archive": {
+            "sha256": "fb2331d0a51b7817e7fd7426a6b7921741ff735a8fba54641f47db3b72058cc5",
+            "bytes": 739203
+        },
+        "preview": {
+            "sha256": "f9d3f4258868b3ca567adb3e148b167256dcbde2c3b799a2fc0e42be5c5a9d0d",
+            "bytes": 60120,
+            "file": "qg0001.wav"
+        }
+    },
+    {
+        "id": "ts",
+        "name": "天使",
+        "kind": "开关语音",
+        "tracks": 144,
+        "system": 0,
+        "archive": {
+            "sha256": "3c8c83a8613f7054b6c9e6606fb401f56ff3b09b4412d0b200348fc908988e19",
+            "bytes": 5339902
+        },
+        "preview": {
+            "sha256": "b692332345c21060418bce92a0b5f4e0cf78c4edf64a9fd3422e45b1baebaf40",
+            "bytes": 22104,
+            "file": "ts0143.wav"
+        }
+    }
+]
