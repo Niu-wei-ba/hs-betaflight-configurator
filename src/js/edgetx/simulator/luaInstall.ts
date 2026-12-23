@@ -73,6 +73,7 @@ async function caseConflicts(disk: Disk, variant: Variant, logs: boolean) {
             const target = expected.get(key(path));
             if (!target || target === path) continue;
             if (isFolder || dirs.has(target) || target === "LOGS") throw Error(`虚拟卡目录大小写冲突 · ${path}`);
+            if (variant.bundle) throw Error(`虚拟卡安装包文件大小写冲突 · ${path}`);
             if (size > 32 * 1024 * 1024) throw Error(`虚拟卡同名文件过大 · ${path}`);
             const before = await hash(await disk.read(path));
             removals.push({ path, before, after: null, bytes: size, data: null });

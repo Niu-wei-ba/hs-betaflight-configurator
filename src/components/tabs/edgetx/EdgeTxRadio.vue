@@ -94,7 +94,10 @@
             />
             <div v-if="radio.trial" class="gx-mirror gx-bar" role="status">
                 <strong>试运行 · {{ radio.trial.name }}</strong>
-                <span>使用临时模型，无真实遥测数据。退出后恢复原模型。</span>
+                <span v-if="radio.trial.variant.bundle === 'wingman'"
+                    >临时模型使用示例电池和传感器设置。未连接接收机，脚本会提示等待连接或断链。退出后恢复原模型。</span
+                >
+                <span v-else>使用临时模型，无真实遥测数据。退出后恢复原模型。</span>
             </div>
             <EdgeTxSimulatorShop
                 v-else-if="shopOpen"

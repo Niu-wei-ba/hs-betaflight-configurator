@@ -21,11 +21,45 @@
 
 import { Card, hash, leaf } from "../filesystem";
 import { validateFiles, type Variant } from "../lua/catalog";
+import { encodeTable } from "../luaTable";
+import { addBattery, defaults } from "../wingman";
 import type { RadioModel } from "./radio";
 import { simulatorDisk } from "./virtualCard";
 
+// Wingman checks the model's sensor definitions at startup, even without a receiver.
+// CRSF label, frame ID, instance, EdgeTX unit and precision. No readings are injected.
+const wingmanSensors = [
+    ["RxBt", 8, 0, 1, 1],
+    ["Curr", 8, 1, 2, 1],
+    ["Capa", 8, 2, 14, 0],
+    ["1RSS", 20, 0, 29, 0],
+    ["RQly", 20, 2, 13, 0],
+    ["RFMD", 20, 5, 0, 0],
+    ["GPS", 2, 0, 40, 0],
+    ["GSpd", 2, 2, 7, 1],
+    ["Hdg", 2, 3, 20, 2],
+    ["Sats", 2, 5, 0, 0],
+] as const;
+
+function sensorDefinitions() {
+    const sensors = wingmanSensors.map(
+        ([label, id, instance, unit, prec], index) => `   ${index}:
+      type: TYPE_CUSTOM
+      id1:
+         id: ${id}
+      id2:
+         instance: ${instance}
+      label: "${label}"
+      unit: ${unit}
+      prec: ${prec}
+`,
+    );
+    return `telemetrySensors:\n${sensors.join("")}`;
+}
+
 export function trialModel(variant: Variant) {
-    const header = 'semver: 3.1.0\nheader:\n   name: "LUA TEST"\n';
+    const sensors = variant.bundle === "wingman" ? sensorDefinitions() : "";
+    const header = `semver: 3.1.0\nheader:\n   name: "LUA TEST"\n${sensors}`;
     if (variant.type === "TELEMETRY") {
         const main = variant.files.find(({ path }) => /^SCRIPTS\/TELEMETRY\/[\w-]{1,6}\.lua$/.test(path));
         if (!main) return;
@@ -42,7 +76,9 @@ export function trialModel(variant: Variant) {
         };
     }
     if (variant.type === "WIDGETS") {
-        const name = variant.files.find(({ path }) => path.endsWith("/main.lua"))?.path.split("/")[1];
+        const directory = variant.files.find(({ path }) => path.endsWith("/main.lua"))?.path.split("/")[1];
+        // EdgeTX binds the case-sensitive registration name returned by main.lua.
+        const name = variant.bundle === "wingman" ? "Wingman" : directory;
         if (!name || !/^[\w.-]+$/.test(name)) return;
         return {
             path: "MODELS/model1.yml",
@@ -84,6 +120,11 @@ export async function prepareTrial(model: RadioModel, variant: Variant, signal: 
         for (const part of file.path.split("/").slice(0, -1))
             dir = await dir.getDirectoryHandle(part, { create: true });
         await target.put(file.path, data);
+    }
+    if (variant.bundle === "wingman") {
+        const { LIPONY } = defaults();
+        addBattery(LIPONY, leaf(demo.path));
+        await target.put("SCRIPTS/LIPONY/config.lua", new Blob([`return ${encodeTable(LIPONY)}\n`]));
     }
     return id;
 }

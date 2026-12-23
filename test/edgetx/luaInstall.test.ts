@@ -21,11 +21,14 @@
 
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { parse } from "yaml";
 import { hash, join, leaf, parent } from "@/js/edgetx/filesystem";
-import { bundled } from "@/js/edgetx/lua/resources";
+import { parseTable } from "@/js/edgetx/luaTable";
+import { builtins, bundled } from "@/js/edgetx/lua/resources";
 import { prepareTrial } from "@/js/edgetx/simulator/luaTrial";
 import { installSimulatorLua, simulatorVariant } from "@/js/edgetx/simulator/luaInstall";
 
+const wingman = builtins.find((entry) => entry.id === "wingman")!;
 const gx = "edgetx-web/hs-gx12";
 const tx = "edgetx-web/hs-tx16s";
 const telemetry = "SCRIPTS/TELEMETRY/HSFind.lua";
@@ -254,4 +257,53 @@ describe("Isolated simulator script trials", () => {
             expect(files.get(`${base}/MODELS/${filename}`)).toBe(original);
         },
     );
+
+    it.each([
+        ["gx12", gx, telemetry, "model00.yml"],
+        ["tx16s", tx, widget, "model1.yml"],
+    ] as const)(
+        "binds the %s Wingman trial to its real entry and keeps example settings isolated",
+        async (model, base, finder, filename) => {
+            const { files, put, install, ctl } = storage();
+            const config = "SCRIPTS/LIPONY/config.lua";
+            const personal = blob("personal battery profile");
+            put(join(base, config), personal);
+            await install(model);
+            const previous = files.get(join(base, finder));
+            const variant = await install(model, wingman);
+            const card = await prepareTrial(model, variant, ctl.signal);
+            const trial = async (path: string) => (files.get(`edgetx-web/${card}/${path}`) as Blob).text();
+            expect(files.get(join(base, config))).toBe(personal);
+            expect(files.get(join(base, finder))).toBe(previous);
+            expect(files.has(`${base}/MODELS/${filename}`)).toBe(false);
+            for (const file of variant.files)
+                expect(await hash(files.get(join(base, file.path)) ?? null), file.path).toBe(file.sha256);
+            const demo = parse(await trial(`MODELS/${filename}`));
+            const sensors = Object.values<{ label: string }>(demo.telemetrySensors).map((s) => s.label);
+            expect(sensors).toEqual(
+                expect.arrayContaining(["RxBt", "Capa", "1RSS", "RQly", "RFMD", "GPS", "Sats", "GSpd", "Hdg"]),
+            );
+            const battery = parseTable(await trial(config));
+            expect(battery.models).toMatchObject({ [filename]: { batteryIds: [expect.any(String)] } });
+            if (model === "gx12") {
+                const screen = demo.screens[0];
+                expect(screen.type).toBe("SCRIPT");
+                expect(await trial(`SCRIPTS/TELEMETRY/${screen.u.script.file}.lua`)).toContain("Flight Wingman");
+            } else {
+                const main = await trial("WIDGETS/WINGMAN/main.lua");
+                const registered = main.match(/return\s*\{\s*name\s*=\s*"([^"]+)"/)?.[1];
+                expect(registered).toBeTruthy();
+                expect(demo.screenData[0].layoutData.zones[0].widgetName).toBe(registered);
+            }
+        },
+    );
+
+    it("blocks a case-only collision with a shared Wingman module before any virtual card writes", async () => {
+        const { put, install, confirm, write } = storage();
+        put(`${gx}/SCRIPTS/LIPONY/CORE.lua`, blob("local module"));
+        confirm.mockReturnValue(true);
+        await expect(install("gx12", wingman)).rejects.toThrow("SCRIPTS/LIPONY/CORE.lua");
+        expect(confirm).not.toHaveBeenCalled();
+        expect(write).not.toHaveBeenCalled();
+    });
 });

@@ -69,7 +69,7 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { types, type ScriptEntry, type Variant } from "@/js/edgetx/lua/catalog";
 import { inspect } from "@/js/edgetx/lua/installer";
-import { bundled, online } from "@/js/edgetx/lua/resources";
+import { builtins, online } from "@/js/edgetx/lua/resources";
 import { simulatorVariant } from "@/js/edgetx/simulator/luaInstall";
 import { trialModel } from "@/js/edgetx/simulator/luaTrial";
 import { simulatorDisk } from "@/js/edgetx/simulator/virtualCard";
@@ -81,7 +81,7 @@ const emit = defineEmits<{
     install: [entry: ScriptEntry];
     trial: [name: string, variant: Variant];
 }>();
-const entries = shallowRef([bundled]);
+const entries = shallowRef(builtins);
 const items = computed(() =>
     entries.value
         .flatMap((entry) => {
