@@ -21,7 +21,19 @@
 
 import { isAudioPath, checkPath, hash, key, parent, under, type Disk, type Data, type Edit } from "./filesystem";
 
-export type Change = Edit & { before: string | null; after: string | null; bytes: number };
+import type { VoiceChange } from "./voiceChanges";
+
+export type Change = Edit & { voice?: VoiceChange; before: string | null; after: string | null; bytes: number };
+export const directWav = /^sounds\/[^/]+\/[^/]+\.wav$/i;
+export const configPath = /^(radio\/radio\.yml|models\/[^/]+\.yml)$/i;
+export function needsVoiceCheck(items: Change[]) {
+    return items.some((c) => c.voice || (c.data === null && directWav.test(c.path)));
+}
+
+export function lockedVoicePath(c: Change, items: Change[]) {
+    return !!c.voice || (items.some((x) => x.voice) && (configPath.test(c.path) || /^sounds\//i.test(c.path)));
+}
+
 export type Snapshot = Change & { original: Data };
 export type Backup = { id: string; name: string; scope: string; time: number; items: Snapshot[] };
 export type Status = { id: string; done: number; state: "writing" | "complete" | "stopped"; error?: string };
@@ -67,14 +79,11 @@ export async function plan(
             if (p && p.data !== "dir" && e.data !== null) throw Error(`目录操作冲突 ${d}`);
         }
     }
-    return list.sort((a, b) =>
-        a.data === null
-            ? b.data === null
-                ? b.path.length - a.path.length
-                : 1
-            : b.data === null
-              ? -1
-              : a.path.length - b.path.length,
+    // Ensure added audio is verified before a configuration begins referencing it.
+    const rank = (item: Change) => (item.data === null ? 2 : configPath.test(item.path) ? 1 : 0);
+    return list.sort(
+        (a, b) =>
+            rank(a) - rank(b) || (a.data === null ? b.path.length - a.path.length : a.path.length - b.path.length),
     );
 }
 let database: Promise<IDBDatabase> | undefined;

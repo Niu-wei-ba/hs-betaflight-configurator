@@ -38,6 +38,7 @@ import {
 } from "@/js/edgetx/filesystem";
 import {
     AudioConflict,
+    needsVoiceCheck,
     apply,
     plan,
     restore,
@@ -61,6 +62,7 @@ export const sections = [
     "在线资源",
     "文件管理",
     "备份恢复",
+    "语音绑定",
 ];
 export const useRadio = defineStore("edgetx", () => {
     const disk = shallowRef<Disk>(new Imported());
@@ -92,6 +94,16 @@ export const useRadio = defineStore("edgetx", () => {
     const isColor = computed(() => color(screen.value));
     const entries = computed(() => info.value?.entries ?? []);
     const canPick = !!picker();
+    const voiceDraft = ref(false);
+    const editorDraft = shallowRef<{
+        file: Blob;
+        target: string;
+        language: string;
+        custom: boolean;
+        name: string;
+        params?: { start: number; end: number; volume: number; rate: number; fadeIn: number; fadeOut: number };
+    }>();
+    const hasDrafts = computed(() => voiceDraft.value || !!editorDraft.value);
     const modified = computed(() => changes.value.length > 0);
     const conflict = shallowRef<AudioConflict>();
     function useBackupAudio() {
@@ -143,6 +155,7 @@ export const useRadio = defineStore("edgetx", () => {
         }
     }
     function reset() {
+        editorDraft.value = undefined;
         manual.value = false;
         conflict.value = undefined;
         session++;
@@ -188,15 +201,15 @@ export const useRadio = defineStore("edgetx", () => {
             (result.themes.length === 1 ? result.themes[0].folder : "");
     }
     function open(load: () => Promise<Disk>) {
-        if (modified.value && !confirm("放弃待修改清单并切换目录？")) return;
+        if ((modified.value || hasDrafts.value) && !confirm("放弃待修改清单和草稿并切换目录？")) return;
         const id = session;
         void run("正在扫描资源…", async () => {
             const next = await load();
             const result = await scan(next, progress);
             if (id !== session) return;
-            const shopping = current.value === 4;
+            const section = current.value;
             reset();
-            if (shopping) current.value = 4;
+            if (section === 4 || section === 8) current.value = section;
             disk.value = next;
             message.value = `扫描完成 · ${next.name}`;
             detect(result);
@@ -248,6 +261,15 @@ export const useRadio = defineStore("edgetx", () => {
         backups.value = [...recent, ...(await historyList().catch(() => []))].sort((a, b) => b.time - a.time);
         statuses.value = [...records.values(), ...(await progressList().catch(() => []))];
     }
+    async function checkedChanges(items: Change[] = changes.value) {
+        if (needsVoiceCheck(items)) {
+            const card = disk.value;
+            const { validateVoiceChanges } = await import("@/js/edgetx/voiceChanges");
+            await validateVoiceChanges(card, items);
+            if (card !== disk.value) throw Error("设备已更换，请重新扫描");
+        }
+        return items;
+    }
     async function commit() {
         await write(changes.value);
     }
@@ -271,6 +293,7 @@ export const useRadio = defineStore("edgetx", () => {
                     busy.value = s;
                     percent.value = n;
                 };
+                await checkedChanges(items);
                 verified = await apply(card, items, report, {
                     async save(b) {
                         await saveBackup(b, await target.create(), report);
@@ -285,7 +308,9 @@ export const useRadio = defineStore("edgetx", () => {
                 if (!operation) changes.value = [];
                 message.value = operation
                     ? `${operation}完成，已回读校验。备份已保存至 ${target.label}。`
-                    : `备份已保存至 ${target.label}。写入与回读校验完成。请安全弹出磁盘，再在遥控器上重载资源或选择新主题。`;
+                    : items.some((c) => c.voice)
+                      ? `备份已保存至 ${target.label}。语音绑定已写入并回读校验，请安全弹出磁盘后重启遥控器。`
+                      : `备份已保存至 ${target.label}。写入与回读校验完成。请安全弹出磁盘，再在遥控器上重载资源或选择新主题。`;
             });
         } finally {
             conn.connectLock = false;
@@ -433,6 +458,10 @@ export const useRadio = defineStore("edgetx", () => {
         can,
         isColor,
         entries,
+        voiceDraft,
+        editorDraft,
+        hasDrafts,
+        checkedChanges,
         modified,
         canPick,
         changes,

@@ -30,9 +30,13 @@
                 accept=".zip"
                 @pick="(files) => r.run('读取语音包…', () => r.ingest(files))"
             />
+            <UButton color="neutral" variant="ghost" icon="i-lucide-toggle-right" @click="r.current = 8"
+                >查看语音绑定</UButton
+            >
         </div>
-        <p v-if="!r.language || custom" class="etx-note">
-            在上方选择语音语言后即可写入。新增音轨后，在遥控器的特殊功能中选择「播放音轨」。
+        <p v-if="!r.language" class="etx-note">在上方选择语音语言后即可写入。</p>
+        <p v-else-if="custom || !source" class="etx-note">
+            选择音轨、录音或导入后，点击「绑定到开关」即可将语音和绑定一起加入清单。
         </p>
         <div class="etx-grid">
             <div class="etx-panel etx-stack">
@@ -53,7 +57,7 @@
                         @click="select(e.path)"
                     >
                         <code>{{ e.path.slice(base.length) }}</code
-                        ><span>{{ label(e.path) }}</span>
+                        ><span>{{ label(e.path) }}{{ e.pending ? " · 待写入" : "" }}</span>
                     </button>
                 </div>
                 <p>{{ filtered.length }} 个音频</p>
@@ -72,13 +76,24 @@
                     SYSTEM，其他分类写入语言目录。全部转好后可导出 ZIP。
                 </p>
             </div>
-            <div class="etx-panel etx-stack">
-                <h3>{{ label(target) }}</h3>
+            <div ref="editor" class="etx-panel etx-stack">
+                <div class="etx-row justify-between">
+                    <h3>{{ label(target) }}</h3>
+                    <UButton v-if="source && state === 'inactive'" icon="i-lucide-link-2" @click="bindAudio"
+                        >绑定到开关</UButton
+                    >
+                </div>
                 <label v-if="custom"
                     >文件名 <UInput class="max-w-full" v-model="name" maxlength="6" placeholder="track1" />.wav</label
                 >
                 <code>{{ r.language ? target : "请选择语言" }}</code>
-                <EdgeTxPreview v-if="original" :path="target" />
+                <audio
+                    v-if="previewUrl"
+                    :src="previewUrl"
+                    controls
+                    preload="none"
+                    :aria-label="imported ? '录音或导入音频' : target"
+                />
                 <div class="etx-row">
                     <EdgeTxPick
                         label="导入音频"
@@ -94,6 +109,9 @@
                     >
                 </div>
                 <template v-if="source">
+                    <p v-if="imported && original && !original.pending" class="etx-note">
+                        绑定将另存新音轨，点击「加入修改」会替换原音频。
+                    </p>
                     <p>{{ meta }} · {{ source.duration.toFixed(2) }} 秒</p>
                     <div class="etx-trim" @pointerdown="begin" @pointermove="drag" @lostpointercapture="active = null">
                         <canvas ref="wave" class="etx-wave" width="850" height="130" aria-label="音频波形" />
@@ -168,10 +186,10 @@
                 <div v-if="source" class="etx-row">
                     <UButton variant="outline" @click="process('play')">试听转换效果</UButton>
                     <UButton variant="outline" @click="process('export')">导出 WAV</UButton>
-                    <UButton :disabled="!r.language" @click="process('stage')">加入修改</UButton>
+                    <UButton :disabled="!r.language || !!original?.pending" @click="process('stage')">加入修改</UButton>
                 </div>
                 <audio v-if="processed" :src="processed" controls autoplay />
-                <div v-if="original" class="etx-row">
+                <div v-if="original && !original.pending" class="etx-row">
                     <UButton variant="ghost" @click="r.recoverPath(target)">恢复原音</UButton>
                     <template v-if="!target.toLowerCase().includes('/system/')"
                         ><UButton color="error" variant="ghost" @click="r.queue([{ path: target, data: null }])"
@@ -181,6 +199,20 @@
                 </div>
             </div>
         </div>
+        <UModal
+            v-if="quick"
+            open
+            title="绑定到开关或按键"
+            :dismissible="!r.busy"
+            :close="!r.busy"
+            @update:open="!$event && (quick = undefined)"
+        >
+            <template #body>
+                <fieldset class="etx" :disabled="!!r.busy">
+                    <EdgeTxVoiceBindings :quick="quick" @close="closeBinding" />
+                </fieldset>
+            </template>
+        </UModal>
     </div>
 </template>
 <script setup lang="ts">
@@ -188,23 +220,36 @@ import { computed, ref, shallowRef, reactive, watch, onUnmounted, watchPostEffec
 import { useRadio } from "@/stores/edgetx/device";
 import { convert, decode, voiceLabel as label, track } from "@/js/edgetx/audio";
 import { wavInfo } from "@/js/edgetx/profiles";
+import { playableTrack } from "@/js/edgetx/voiceCard";
 import { download, leaf, key, type Edit } from "@/js/edgetx/filesystem";
 import { useRecording } from "@/composables/edgetx/useRecording";
 import EdgeTxPick from "./EdgeTxPick.vue";
-import EdgeTxPreview from "./EdgeTxPreview.vue";
+import EdgeTxVoiceBindings from "./EdgeTxVoiceBindings.vue";
 const r = useRadio();
+const quick = shallowRef<InstanceType<typeof EdgeTxVoiceBindings>["$props"]["quick"]>();
+const editor = ref<HTMLElement>();
 const groups = ["全部", "系统提示", "数字播报", "自定义音轨", "模型及脚本"];
 const group = ref("全部"),
     query = ref(""),
-    custom = ref(false),
-    name = ref("track1");
+    custom = ref(r.editorDraft?.custom ?? false),
+    name = ref(r.editorDraft?.name ?? "track1");
 const base = computed(() => `SOUNDS/${r.language}/`);
 const target = computed(() =>
     custom.value ? `${base.value + name.value}.wav` : r.sound || `${base.value}SYSTEM/hello.wav`,
 );
-const original = computed(() => r.info?.audio.find((e) => key(e.path) === key(target.value)));
+const audio = computed(() => {
+    const files = new Map<string, { path: string; pending?: Blob }>();
+    for (const entry of r.info?.audio ?? []) files.set(key(entry.path), entry);
+    for (const { path, data } of r.changes) {
+        if (!/^SOUNDS\/.+\.wav$/i.test(path)) continue;
+        if (data instanceof Blob) files.set(key(path), { path, pending: data });
+        else if (!data) files.delete(key(path));
+    }
+    return files;
+});
+const original = computed(() => (custom.value ? undefined : audio.value.get(key(target.value))));
 const filtered = computed(() =>
-    (r.info?.audio ?? [])
+    [...audio.value.values()]
         .filter((e) => {
             if (!key(e.path).startsWith(key(base.value)) || !key(e.path + label(e.path)).includes(key(query.value)))
                 return false;
@@ -217,73 +262,177 @@ const filtered = computed(() =>
 const source = shallowRef<AudioBuffer>(),
     wave = ref<HTMLCanvasElement>(),
     meta = ref(""),
+    previewUrl = ref(""),
+    imported = ref(false),
+    reselection = ref(0),
     processed = ref("");
 const p = reactive({ start: 0, end: 0, volume: 100, rate: 16000, fadeIn: 0, fadeOut: 0 });
 const { state, start, pause, stop } = useRecording(load);
 let serial = 0;
+let reusable = false;
 function release() {
     if (processed.value) URL.revokeObjectURL(processed.value);
     processed.value = "";
 }
+function setPreview(file?: Blob) {
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+    previewUrl.value = file ? URL.createObjectURL(file) : "";
+}
 onUnmounted(() => {
     serial++;
+    if (r.editorDraft && imported.value && source.value)
+        r.editorDraft = { ...r.editorDraft, name: name.value, target: target.value, params: { ...p } };
+    setPreview();
     release();
 });
 watch(p, release);
-async function read(file: Blob, id: number) {
-    const head = wavInfo(new DataView(await file.slice(0, 4096).arrayBuffer()), file.size);
+async function read(file: Blob, id: number, fromLibrary = false) {
+    const view = new DataView(await file.slice(0, 4096).arrayBuffer());
+    const head = wavInfo(view, file.size);
+    const playable = playableTrack(view, file.size);
     const audio = await decode(file);
     if (id !== serial) return;
+    reusable = fromLibrary && playable;
     meta.value = head
-        ? `${head.rate} Hz · ${head.channels} 声道 · ${head.bits} bit${head.valid ? "" : " · 建议转换"}`
+        ? `${head.rate} Hz · ${head.channels} 声道 · ${head.bits} bit${playable ? "" : " · 建议转换"}`
         : "已解码音频";
     source.value = audio;
     p.start = 0;
     p.end = audio.duration;
     release();
 }
-function load(file: Blob) {
+function load(file: Blob, params?: typeof p) {
     const id = ++serial;
-    void r.run("正在解码…", () => read(file, id));
+    source.value = undefined;
+    imported.value = true;
+    setPreview(file);
+    release();
+    r.editorDraft = {
+        file,
+        language: r.language,
+        custom: custom.value,
+        name: name.value,
+        target: target.value,
+        params,
+    };
+    void r.run(
+        "正在解码…",
+        async () => {
+            try {
+                await read(file, id);
+                if (params && id === serial) Object.assign(p, params);
+            } catch (error) {
+                if (id === serial) r.editorDraft = undefined;
+                throw error;
+            }
+        },
+        !params,
+    );
 }
 function newTrack() {
     custom.value = true;
     r.sound = "";
 }
 function select(path: string) {
+    r.editorDraft = undefined;
+    if (imported.value) reselection.value++;
     custom.value = false;
     r.sound = path;
 }
 watch(
-    () => [r.sound, r.language, r.info, custom.value] as const,
+    [
+        () => r.sound,
+        () => r.language,
+        () => r.info,
+        custom,
+        reselection,
+        () => original.value?.path,
+        () => original.value?.pending,
+    ],
     async () => {
+        const draft = r.editorDraft;
+        if (
+            draft &&
+            draft.language === r.language &&
+            draft.custom === custom.value &&
+            (custom.value || draft.target === target.value)
+        ) {
+            if (!imported.value) load(draft.file, draft.params);
+            return;
+        }
+        r.editorDraft = undefined;
         const id = ++serial;
         source.value = undefined;
+        imported.value = false;
+        setPreview();
         release();
-        if (!original.value || custom.value) return;
+        if (!original.value) return;
+        const entry = original.value;
         try {
-            const file = await r.disk.read(original.value.path);
-            if (file instanceof Blob) await read(file, id);
+            const file = entry.pending ?? (await r.disk.read(entry.path));
+            if (id !== serial || !(file instanceof Blob)) return;
+            setPreview(file);
+            await read(file, id, true);
         } catch {
             if (id === serial) r.error = "原音频解码失败，可重新导入替换。";
         }
     },
     { immediate: true },
 );
-function process(action: string) {
-    void r.run("转换音频…", async () => {
-        const { blob, clipped } = await convert(source.value!, p);
-        if (clipped && action !== "play" && !confirm("音量过大可能产生削波，继续？")) return;
-        if (action === "play") {
-            release();
-            processed.value = URL.createObjectURL(blob);
-            if (clipped) r.error = "检测到削波，请降低音量。";
-            return;
-        }
-        if (custom.value && track(name.value) !== leaf(target.value)) throw Error("请输入不含扩展名的音轨名称");
-        if (action === "export") download(blob, leaf(target.value));
-        else await r.stage([{ path: target.value, data: blob }]);
-    });
+function closeBinding(saved = false) {
+    if (saved) r.editorDraft = undefined;
+    quick.value = undefined;
+}
+function bindAudio() {
+    if (!source.value || r.busy) return;
+    editor.value?.querySelectorAll("audio").forEach((player) => player.pause());
+    if (
+        original.value &&
+        reusable &&
+        !p.start &&
+        p.end === source.value.duration &&
+        !p.fadeIn &&
+        !p.fadeOut &&
+        p.volume === 100 &&
+        p.rate === 16000
+    ) {
+        const path = original.value.path;
+        quick.value = { source: path, title: `${label(path)} · ${leaf(path)}` };
+        return;
+    }
+    void process("bind");
+}
+async function process(action: "play" | "export" | "stage" | "bind") {
+    const id = serial;
+    let binding: Blob | undefined;
+    await r.run(
+        "转换音频…",
+        async () => {
+            const { blob, clipped } = await convert(source.value!, p);
+            if (id !== serial) return;
+            if (clipped && action !== "play" && !confirm("音量过大可能产生削波，继续？")) return;
+            if (action === "play") {
+                release();
+                processed.value = URL.createObjectURL(blob);
+                if (clipped) r.error = "检测到削波，请降低音量。";
+                return;
+            }
+            if (custom.value && track(name.value) !== leaf(target.value)) throw Error("请输入不含扩展名的音轨名称");
+            if (action === "bind") binding = blob;
+            else if (action === "export") download(blob, leaf(target.value));
+            else {
+                await r.stage([{ path: target.value, data: blob }]);
+                r.editorDraft = undefined;
+            }
+        },
+        action !== "bind",
+    );
+    if (binding && id === serial)
+        quick.value = {
+            source: binding,
+            name: custom.value ? name.value : undefined,
+            title: `${custom.value ? leaf(target.value) : "转换后的语音"} · ${(p.end - p.start).toFixed(2)} 秒`,
+        };
 }
 function batch(files: File[]) {
     void r.run("批量转换…", async () => {
