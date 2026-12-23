@@ -1,0 +1,4 @@
+Flight Wingman © Mariator-pro, GPL-2.0-only
+https://github.com/Mariator-pro/edgetx-flight-wingman
+Modified 2026-12-23 for Chinese localization, location integrity, monochrome radios and configuration. Unofficial public beta.
+Mandarin voice prompts synthesized with Kokoro-82M v1.0 (https://huggingface.co/hexgrad/Kokoro-82M).

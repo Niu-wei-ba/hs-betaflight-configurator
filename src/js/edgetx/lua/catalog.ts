@@ -27,6 +27,9 @@ export const types = {
     MIXES: "混控脚本",
     RGBLED: "RGB 灯效",
 };
+// Older clients only accept single-directory scripts and reject a multi-root catalog.
+export const catalogPath = "catalog/index-v2.json";
+
 export type ScriptFile = {
     source: string;
     path: string;
@@ -34,7 +37,13 @@ export type ScriptFile = {
     bytes: number;
     history: { sha256: string; version: string }[];
 };
-export type Variant = { type: keyof typeof types; screens: string[]; steps: string[]; files: ScriptFile[] };
+export type Variant = {
+    bundle?: "wingman";
+    type: keyof typeof types;
+    screens: string[];
+    steps: string[];
+    files: ScriptFile[];
+};
 export type ScriptEntry = {
     id: string;
     name: string;
@@ -96,6 +105,7 @@ export function catalog(value: unknown): ScriptEntry[] {
             labels(item.changelog) && labels(item.previews) && item.previews.every((p) => /^\d{2,4}x\d{2,4}$/.test(p)),
         );
         const screens = new Set<string>();
+        const shared = new Map<string, string>();
         assert(Array.isArray(item.variants) && item.variants.length);
         for (const v of item.variants) {
             assert(
@@ -108,24 +118,75 @@ export function catalog(value: unknown): ScriptEntry[] {
                 assert(item.previews.includes(screen) && !screens.has(screen));
                 screens.add(screen);
             }
-            validateFiles(v, paths);
+            assert(v.bundle === undefined || (v.bundle === "wingman" && item.id === "wingman"));
+            if (!v.bundle) validateFiles(v, paths);
+            else {
+                validateFiles(v);
+                for (const f of v.files) {
+                    const id = f.path.toLowerCase();
+                    if (paths.has(id)) assert(shared.get(id) === f.sha256);
+                    else {
+                        shared.set(id, f.sha256);
+                        paths.add(id);
+                    }
+                }
+            }
         }
         assert(item.previews.length === screens.size && item.previews.every((p) => screens.has(p)));
     }
     return value as ScriptEntry[];
 }
+// A single signed release spans both screens. User configs, logs and arbitrary tools stay outside it.
+function wingmanPath(path: string, widget: boolean) {
+    if (
+        /^SCRIPTS\/(WINGMAN|SNTNL|LIPONY|GPSHOMER)\/(core\.lua|manifest\.lua|icon\.png|lang\/(cn|de|en)\.lua)$/.test(
+            path,
+        )
+    )
+        return true;
+    if (/^SCRIPTS\/(GPSHOMER\/(compass|qr)\.lua|WINGMAN\/(switches\.lua|LICENSE\.txt|NOTICE\.txt))$/.test(path))
+        return true;
+    if (
+        /^SOUNDS\/en\/SCRIPTS\/(GPSHOMER\/((gps(ready|fix|lost|rec))|altitude|distance)|LIPONY\/(warn|crit|nopack|charge)|SNTNL\/(stage[12]|link(lost|conn|rec)|cfgerr|telelost))\.wav$/.test(
+            path.replace(/\/(GPSHOMER|LIPONY|SNTNL)\/cn/, "/$1/"),
+        )
+    )
+        return path.startsWith("SOUNDS/en/SCRIPTS/");
+    return widget
+        ? /^(WIDGETS\/WINGMAN\/(main|tiles|horizon|cn)|SCRIPTS\/TOOLS\/FLIGHTBAG|SCRIPTS\/FLIGHTBAG\/(apps|ui|(batteries|flights|models|settings)(_model)?|lang\/(cn|de|en)))\.lua$/.test(
+              path,
+          )
+        : path === "SCRIPTS/TELEMETRY/WingMn.lua";
+}
 export function validateFiles(v: Variant, paths = new Set<string>()) {
     assert(Object.hasOwn(types, v.type));
     assert(Array.isArray(v.files) && v.files.length && v.files.length <= 128);
     const widget = v.type === "WIDGETS";
-    const root = widget ? `WIDGETS/${v.files[0].path.split("/")[1]}/` : `SCRIPTS/${v.type}/`;
+    if (v.bundle) {
+        assert(v.bundle === "wingman" && (widget || v.type === "TELEMETRY"));
+        for (const path of [
+            "SCRIPTS/WINGMAN/core.lua",
+            "SCRIPTS/GPSHOMER/core.lua",
+            "SCRIPTS/LIPONY/core.lua",
+            "SCRIPTS/SNTNL/core.lua",
+            widget ? "WIDGETS/WINGMAN/main.lua" : "SCRIPTS/TELEMETRY/WingMn.lua",
+        ])
+            assert(v.files.some((f) => f.path === path));
+    }
+    const root = v.bundle
+        ? widget
+            ? "WIDGETS/WINGMAN/"
+            : "SCRIPTS/TELEMETRY/"
+        : widget
+          ? `WIDGETS/${v.files[0].path.split("/")[1]}/`
+          : `SCRIPTS/${v.type}/`;
     assert(v.files.some((f) => (widget ? f.path === `${root}main.lua` : f.path.endsWith(".lua"))));
 
     let total = 0;
     for (const f of v.files) {
         assert(
             validText(f.path) &&
-                f.path.startsWith(root) &&
+                (v.bundle ? wingmanPath(f.path, widget) : f.path.startsWith(root)) &&
                 f.path
                     .split("/")
                     .every(

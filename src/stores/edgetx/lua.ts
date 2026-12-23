@@ -36,7 +36,7 @@ import {
     variantFor,
     type Installed,
 } from "@/js/edgetx/lua/installer";
-import { bundled, online, loadFile, instructions } from "@/js/edgetx/lua/resources";
+import { builtins, online, loadFile, instructions } from "@/js/edgetx/lua/resources";
 
 type Review = {
     entry: ScriptEntry;
@@ -51,7 +51,7 @@ type Review = {
 };
 export const useLuaStore = defineStore("edgetx-lua", () => {
     const r = useRadio();
-    const entries = shallowRef([bundled]);
+    const entries = shallowRef(builtins);
     const screen = computed(() => (r.model || r.manual ? r.screen : ""));
     const review = shallowRef<Review>();
     const tutorial = shallowRef<ScriptEntry>();
@@ -75,7 +75,7 @@ export const useLuaStore = defineStore("edgetx-lua", () => {
             if (manual) r.message = "Lua 商店已刷新，索引签名验证通过。";
         } catch (e) {
             if (signal.aborted) return;
-            entries.value = [bundled];
+            entries.value = builtins;
             notice.value = "在线索引不可用，仅展示内置脚本。";
             if (manual) r.error = `${notice.value} ${(e as Error).message}`;
         } finally {
@@ -117,16 +117,20 @@ export const useLuaStore = defineStore("edgetx-lua", () => {
         },
         { immediate: true },
     );
-    function download(a: ScriptEntry) {
+    function download(a: ScriptEntry, variant?: Variant) {
+        const selection = variant ? { ...a, variants: [variant] } : a;
+        const suffix = variant ? (variant.type === "WIDGETS" ? "-color" : "-mono") : "";
         return r.run("打包脚本…", () =>
-            exportZip(`${a.id}-${a.version}.zip`, async () => {
+            exportZip(`${a.id}-${a.version}${suffix}.zip`, async () => {
                 const edits: Edit[] = [];
-                const files = a.variants.flatMap((v) => v.files);
+                const files = [
+                    ...new Map(selection.variants.flatMap((v) => v.files.map((f) => [f.path, f] as const))).values(),
+                ];
                 for (const [i, f] of files.entries()) {
                     r.progress("下载并校验脚本", i + 1, files.length);
                     edits.push({ path: f.path, data: await loadFile(a, f, controller.signal) });
                 }
-                edits.push({ path: "使用说明.txt", data: new Blob([instructions(a)]) });
+                edits.push({ path: "使用说明.txt", data: new Blob([instructions(selection)]) });
                 return edits;
             }),
         );
