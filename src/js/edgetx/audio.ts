@@ -20,16 +20,19 @@
  */
 
 import { key, namePart } from "./filesystem";
+import communityLabels from "./communityLabels.json";
 import labels from "./voiceLabels.json";
 
 // Relative paths distinguish script prompts from radio prompts with the same filename.
 // Source: https://github.com/EdgeTX/edgetx-sdcard-sounds/tree/v2.12.3/voices
 const voiceLabels = new Map(Object.entries(labels));
+const chineseTracks = new Map(Object.entries(communityLabels));
 export function voiceLabel(path: string) {
     const id = key(path)
         .replace(/^sounds\/[^/]*\//, "")
         .replace(/\.wav$/, "");
     return (
+        (key(path).startsWith("sounds/cn/") ? chineseTracks.get(id) : undefined) ??
         voiceLabels.get(id) ??
         (id.startsWith("system/")
             ? "其他系统提示"
