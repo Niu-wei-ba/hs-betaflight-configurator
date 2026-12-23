@@ -55,6 +55,27 @@ export const radios = {
 } as const;
 export type RadioModel = keyof typeof radios;
 
+const modelPreference = "edgetx-simulator-model";
+
+export function preferredRadio(): RadioModel {
+    const params = new URLSearchParams(location.search);
+    const radio = params.get("radio");
+    if (radio === "gx12" || radio === "tx16s") return radio;
+    try {
+        return localStorage.getItem(modelPreference) === "gx12" ? "gx12" : "tx16s";
+    } catch {
+        return "tx16s";
+    }
+}
+
+export function rememberRadio(model: RadioModel) {
+    try {
+        localStorage.setItem(modelPreference, model);
+    } catch {
+        // Site storage policies can disable preferences independently of OPFS.
+    }
+}
+
 export function decodeColorLcd(frame: Uint8Array, pixels: Uint8ClampedArray) {
     const count = radios.tx16s.width * radios.tx16s.height;
     if (frame.length !== count * 2 || pixels.length !== count * 4) throw RangeError("TX16S 屏幕数据长度不匹配");

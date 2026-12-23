@@ -19,7 +19,9 @@
  * If not, see <http://www.gnu.org/licenses/>.
  */
 
-import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from "vue";
+import type { ScriptEntry, Variant } from "@/js/edgetx/lua/catalog";
+import { prepareTrial } from "@/js/edgetx/simulator/luaTrial";
 import type { RemoteControls } from "@/js/edgetx/simulator/gxProbe";
 import { WasmRunner } from "../../libraries/edgetx/wasm-runner";
 import gx12 from "../../libraries/edgetx/edgetx-gx12-simulator.wasm?url";
@@ -28,6 +30,8 @@ import firstModel from "@/js/edgetx/simulator/tx16s-model1.yml?raw";
 import colorDemo from "@/js/edgetx/simulator/HScolor.lua?raw";
 import demo from "@/js/edgetx/simulator/HSdemo.lua?raw";
 import {
+    preferredRadio,
+    rememberRadio,
     decodeLcd,
     decodeColorLcd,
     radios,
@@ -40,16 +44,6 @@ import {
 } from "@/js/edgetx/simulator/radio";
 
 const firmware = { gx12, tx16s };
-const modelPreference = "edgetx-simulator-model";
-
-function lastModel(): RadioModel {
-    if (new URLSearchParams(location.search).get("radio") === "gx12") return "gx12";
-    try {
-        return localStorage.getItem(modelPreference) === "gx12" ? "gx12" : "tx16s";
-    } catch {
-        return "tx16s";
-    }
-}
 
 async function bounded<T>(work: Promise<T>, ms: number, message: string) {
     let timer: number | undefined;
@@ -108,13 +102,18 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         typeof SharedArrayBuffer === "function" &&
         !!navigator.storage?.getDirectory &&
         !!navigator.locks;
-    const model = ref<RadioModel>(lastModel());
+    const model = ref<RadioModel>(preferredRadio());
     const profile = computed(() => radios[model.value]);
     const color = computed(() => model.value === "tx16s");
     const position = ref(1);
     const phase = ref<"off" | "starting" | "on" | "saving">("off");
     const running = computed(() => phase.value === "on");
-    const busy = computed(() => phase.value === "starting" || phase.value === "saving");
+    const installing = ref(false);
+    const progress = ref<number>();
+    const trial = shallowRef<{ name: string; variant: Variant }>();
+    const busy = computed(() => installing.value || phase.value === "starting" || phase.value === "saving");
+    const lifetime = new AbortController();
+    let teleTimer: number | undefined;
     const mode = ref(1);
     const status = ref("已关机");
     const error = ref("");
@@ -169,6 +168,8 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
 
     function dispose() {
         cancelAnimationFrame(frame);
+        window.clearTimeout(teleTimer);
+        trial.value = undefined;
         controller?.abort();
         session?.stopSim();
         session?.terminateFs();
@@ -216,6 +217,12 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
                     if (runner.isBootComplete()) {
                         phase.value = "on";
                         status.value = "运行中";
+                        if (trial.value && !color.value) {
+                            teleTimer = window.setTimeout(() => {
+                                key("TELE", true);
+                                teleTimer = window.setTimeout(() => key("TELE", false), 120);
+                            }, 450);
+                        }
                     } else if (now - start > 30000) throw Error("固件启动超时，请检查运行日志后重试。");
                 }
                 if (running.value && now - lastUpdate >= 75) {
@@ -247,11 +254,13 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         }, play);
         session = runner;
         try {
-            const card = `hs-${model.value}`;
+            const normal = `hs-${model.value}`;
             const { width, height, depth, inputs, switches: switchCount, label } = profile.value;
-            const unlock = await lockCard(card, label);
+            const unlock = await lockCard(normal, label);
             if (signal.aborted) return unlock();
             release = unlock;
+            const card = trial.value ? await prepareTrial(model.value, trial.value.variant, signal) : normal;
+            signal.throwIfAborted();
             if (script) await installScript(card, script, signal);
             signal.throwIfAborted();
             try {
@@ -265,11 +274,13 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
                 await runner.fsWriteFile("/MODELS/model1.yml", new TextEncoder().encode(firstModel).buffer);
             }
             const demoPath = "/SCRIPTS/TOOLS/HSdemo.lua";
-            if (!files.includes(demoPath)) {
+            if (!trial.value && !files.includes(demoPath)) {
                 await runner.fsWriteFile(demoPath, new TextEncoder().encode(color.value ? colorDemo : demo).buffer);
                 files.push(demoPath);
             }
-            scripts.value = files.filter((file) => /^\/SCRIPTS\/(TOOLS|TELEMETRY)\/[^/]+\.lua$/i.test(file)).sort();
+            scripts.value = files
+                .filter((file) => /^\/(SCRIPTS\/(TOOLS|TELEMETRY)\/[^/]+\.lua|WIDGETS\/[^/]+\/main\.lua)$/i.test(file))
+                .sort();
             mode.value = stickMode(await runner.fsReadTextFile("/RADIO/radio.yml"));
             status.value = `正在启动 ${label}…`;
             await runner.load(firmware[model.value], signal);
@@ -301,7 +312,7 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
     }
 
     async function start(script?: Script) {
-        if (phase.value !== "off") return;
+        if (phase.value !== "off" || lifetime.signal.aborted) return;
         try {
             await bounded(boot(script), 20000, "加载超时，请检查浏览器存储权限和网络后重试。");
         } catch (reason) {
@@ -343,12 +354,48 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         model.value = next;
         mode.value = 1;
         scripts.value = [];
-        try {
-            localStorage.setItem(modelPreference, next);
-        } catch {
-            // Site storage policies can disable preferences independently of OPFS.
-        }
+        rememberRadio(next);
         await start();
+    }
+
+    async function installFromShop(entry: ScriptEntry) {
+        if (busy.value || trial.value) return;
+        const restart = running.value;
+        if (restart && !(await stop())) return;
+        const { signal } = lifetime;
+        if (signal.aborted) return;
+        installing.value = true;
+        error.value = "";
+        status.value = "正在准备安装…";
+        let failure = "";
+        try {
+            const { installToCard } = await import("@/js/edgetx/simulator/shop");
+            await installToCard(model.value, entry, signal, (label, percent) => {
+                status.value = label;
+                progress.value = percent;
+            });
+        } catch (reason) {
+            failure = reason instanceof Error ? reason.message : "安装失败，请重新尝试。";
+        } finally {
+            progress.value = undefined;
+            installing.value = false;
+            status.value = "已关机";
+        }
+        if (signal.aborted) return;
+        if (!failure || restart) await start();
+        if (failure) error.value ||= failure;
+    }
+
+    async function tryScript(name: string, variant: Variant) {
+        if (busy.value || trial.value) return;
+        if (running.value && !(await stop())) return;
+        trial.value = { name, variant };
+        await start();
+    }
+
+    async function exitTrial() {
+        if (busy.value || !trial.value) return;
+        if (await stop()) await start();
     }
 
     async function importLua(file: File, kind: LuaKind) {
@@ -409,13 +456,19 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
     function trim(index: number, pressed: boolean) {
         if (running.value) session?.exports?.simuSetTrim(index, Number(pressed));
     }
-    watch(phase, (state) => {
+    watch([phase, installing], ([state, writing]) => {
         if (window.parent !== window) {
-            window.parent.postMessage({ type: "edgetx-simulator-saving", saving: state === "saving" }, location.origin);
+            window.parent.postMessage(
+                { type: "edgetx-simulator-saving", saving: writing || state === "saving" },
+                location.origin,
+            );
         }
     });
     onMounted(() => void start());
-    onBeforeUnmount(dispose);
+    onBeforeUnmount(() => {
+        lifetime.abort();
+        dispose();
+    });
 
     return {
         supported,
@@ -441,6 +494,11 @@ export function useEdgeTxRadio(canvas: Readonly<Ref<HTMLCanvasElement | null>>) 
         start,
         stop,
         importLua,
+        progress,
+        trial,
+        installFromShop,
+        tryScript,
+        exitTrial,
         key,
         rotary,
         analog,

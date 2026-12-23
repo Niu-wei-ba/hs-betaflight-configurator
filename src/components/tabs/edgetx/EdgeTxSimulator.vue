@@ -33,17 +33,25 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
+import { useLuaStore } from "@/stores/edgetx/lua";
 
 const emit = defineEmits<{ saving: [value: boolean] }>();
 const frame = ref<HTMLIFrameElement>();
 const height = ref(720);
 const params = new URLSearchParams(location.search);
-const src =
-    import.meta.env.DEV && params.get("gxprobe") === "local"
-        ? "./edgetx-simulator.html?radio=gx12&gxprobe=local"
-        : params.get("radio") === "gx12"
-          ? "./edgetx-simulator.html?radio=gx12"
-          : "./edgetx-simulator.html";
+const store = useLuaStore();
+const launch = store.launch;
+store.launch = undefined;
+const url = new URL("./edgetx-simulator.html", location.href);
+const requested = launch?.model ?? params.get("radio");
+if (requested === "gx12" || requested === "tx16s") url.searchParams.set("radio", requested);
+if (import.meta.env.DEV && params.get("gxprobe") === "local" && requested !== "tx16s") {
+    url.searchParams.set("radio", "gx12");
+    url.searchParams.set("gxprobe", "local");
+}
+if (launch) url.searchParams.set("installed", launch.id);
+if (params.get("lua-shop") === "1") url.searchParams.set("lua-shop", "1");
+const src = url.href;
 
 function receive(event: MessageEvent) {
     if (event.origin !== window.location.origin || event.source !== frame.value?.contentWindow) return;

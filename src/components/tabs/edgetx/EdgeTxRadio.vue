@@ -39,7 +39,16 @@
             <div v-if="radio.supported" class="gx-actions">
                 <span class="gx-status" :class="{ online: radio.running }" role="status">{{ radio.status }}</span>
                 <UButton
-                    v-if="!radio.color"
+                    v-if="!radio.trial"
+                    color="neutral"
+                    :variant="shopOpen ? 'soft' : 'outline'"
+                    :aria-expanded="shopOpen"
+                    :disabled="radio.busy"
+                    @click="shopOpen = !shopOpen"
+                    >Lua 商店</UButton
+                >
+                <UButton
+                    v-if="!radio.color && !radio.trial"
                     color="neutral"
                     variant="outline"
                     :disabled="!radio.running || mirror.state === 'closing'"
@@ -56,7 +65,11 @@
                     :disabled="!radio.running"
                     @click="radio.setSound"
                 />
+                <UButton v-if="radio.trial" icon="i-lucide-undo-2" :disabled="radio.busy" @click="radio.exitTrial"
+                    >退出试运行</UButton
+                >
                 <UButton
+                    v-else
                     icon="i-lucide-power"
                     :loading="radio.busy"
                     :disabled="radio.busy"
@@ -79,7 +92,22 @@
                 close
                 @update:open="radio.error = ''"
             />
-            <section v-if="!radio.color && (mirror.state !== 'idle' || mirror.error)" class="gx-mirror">
+            <div v-if="radio.trial" class="gx-mirror gx-bar" role="status">
+                <strong>试运行 · {{ radio.trial.name }}</strong>
+                <span>使用临时模型，无真实遥测数据。退出后恢复原模型。</span>
+            </div>
+            <EdgeTxSimulatorShop
+                v-else-if="shopOpen"
+                :key="radio.model"
+                :model="radio.model"
+                :progress="radio.progress"
+                :busy="radio.busy"
+                :focus="installedId"
+                @install="radio.installFromShop"
+                @installed="kind = $event"
+                @trial="radio.tryScript"
+            />
+            <section v-if="!radio.color && !radio.trial && (mirror.state !== 'idle' || mirror.error)" class="gx-mirror">
                 <div class="gx-bar">
                     <strong class="gx-status" :class="{ online: mirror.remote }" role="status">{{
                         mirrorStatus
@@ -226,7 +254,7 @@
                     </div>
                 </div>
             </section>
-            <section class="gx-panel">
+            <section v-if="!radio.trial" class="gx-panel">
                 <header class="gx-bar">
                     <h2><UIcon name="i-lucide-file-code" />Lua 脚本</h2>
                     <div class="flex flex-wrap items-center gap-2">
@@ -253,6 +281,10 @@
                     <code v-for="path in visibleScripts" :key="path">{{ path.split("/").pop() }}</code>
                     <span v-if="!visibleScripts.length">尚无{{ kind === "TOOLS" ? "工具" : "遥测" }}脚本</span>
                 </div>
+                <div v-if="widgets.length" class="gx-scripts">
+                    <span>桌面组件</span>
+                    <code v-for="widget in widgets" :key="widget">{{ widget }}</code>
+                </div>
             </section>
             <footer>
                 <details>
@@ -265,13 +297,17 @@
     </main>
 </template>
 <script setup lang="ts">
-import { computed, reactive, ref, watch, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
+import { computed, defineAsyncComponent, reactive, ref, watch, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import EdgeTxGimbal from "./EdgeTxGimbal.vue";
 import { useGxMirror } from "@/composables/useGxMirror";
 import { useEdgeTxRadio } from "@/composables/useEdgeTxRadio";
 import { radios, touchPoint, type LuaKind, type RadioKey } from "@/js/edgetx/simulator/radio";
 import "@/css/edgetx-simulator.css";
 
+const EdgeTxSimulatorShop = defineAsyncComponent(() => import("./EdgeTxSimulatorShop.vue"));
+const params = new URLSearchParams(location.search);
+const installedId = params.get("installed") ?? undefined;
+const shopOpen = ref(!!installedId || params.get("lua-shop") === "1");
 const embedded = window.parent !== window;
 const lcd = useTemplateRef<HTMLCanvasElement>("lcd");
 const picker = useTemplateRef<HTMLInputElement>("picker");
@@ -292,6 +328,9 @@ const visibleMode = computed(() => (mirror.remote ? mirror.mode : radio.mode));
 const leftThrottle = computed(() => visibleMode.value % 2 === 0);
 const group = ref(0);
 const kind = ref<LuaKind>("TOOLS");
+const widgets = computed(() =>
+    radio.scripts.filter((path) => path.startsWith("/WIDGETS/")).map((path) => path.split("/")[2]),
+);
 const visibleScripts = computed(() => radio.scripts.filter((path) => path.startsWith(`/SCRIPTS/${kind.value}/`)));
 const layout = ["SYS", "MDL", "TELE", "PAGE−", "RTN", "PAGE+", "▲", "ENT", "▼"] as const;
 const hints = {

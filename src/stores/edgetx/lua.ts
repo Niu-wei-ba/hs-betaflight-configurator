@@ -21,7 +21,7 @@
 
 import { computed, ref, shallowRef, watch } from "vue";
 import { defineStore } from "pinia";
-import { useRadio } from "./device";
+import { simulatorSection, useRadio } from "./device";
 import { exportZip, unpack } from "@/js/edgetx/archive";
 import { readBackup } from "@/js/edgetx/backup";
 import type { Backup, Change } from "@/js/edgetx/changes";
@@ -37,6 +37,8 @@ import {
     type Installed,
 } from "@/js/edgetx/lua/installer";
 import { bundled, online, loadFile, instructions } from "@/js/edgetx/lua/resources";
+import { installToCard } from "@/js/edgetx/simulator/shop";
+import { rememberRadio, type RadioModel } from "@/js/edgetx/simulator/radio";
 
 type Review = {
     entry: ScriptEntry;
@@ -54,6 +56,7 @@ export const useLuaStore = defineStore("edgetx-lua", () => {
     const entries = shallowRef([bundled]);
     const screen = computed(() => (r.model || r.manual ? r.screen : ""));
     const review = shallowRef<Review>();
+    const launch = shallowRef<{ model: RadioModel; id: string }>();
     const tutorial = shallowRef<ScriptEntry>();
     const statuses = shallowRef(new Map<string, Installed>());
     const loading = ref(false),
@@ -117,6 +120,25 @@ export const useLuaStore = defineStore("edgetx-lua", () => {
         },
         { immediate: true },
     );
+    function installToSimulator(entry: ScriptEntry, model: RadioModel) {
+        return r.run(
+            "正在准备模拟器…",
+            async () => {
+                if (!entries.value.includes(entry)) throw Error("商店资源已更新，请重新选择脚本。");
+                const { signal } = controller;
+                await installToCard(model, entry, signal, (label, percent) => {
+                    if (signal.aborted) return;
+                    r.busy = label;
+                    r.percent = percent;
+                });
+                signal.throwIfAborted();
+                rememberRadio(model);
+                launch.value = { model, id: entry.id };
+                r.current = simulatorSection;
+            },
+            false,
+        );
+    }
     function download(a: ScriptEntry) {
         return r.run("打包脚本…", () =>
             exportZip(`${a.id}-${a.version}.zip`, async () => {
@@ -193,6 +215,8 @@ export const useLuaStore = defineStore("edgetx-lua", () => {
     }
     return {
         entries,
+        launch,
+        installToSimulator,
         review,
         tutorial,
         statuses,

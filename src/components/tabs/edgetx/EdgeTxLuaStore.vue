@@ -122,7 +122,7 @@
                     <UBadge :color="!s.screen ? 'neutral' : matched(a) ? 'success' : 'warning'" variant="subtle">{{
                         !s.screen ? "待确认屏幕" : matched(a) ? "适配 " + (r.model || s.screen) : "设备不兼容"
                     }}</UBadge>
-                    <span v-if="!r.live" class="text-muted">未连接 · 可下载后手动安装</span>
+                    <span v-if="!r.live" class="text-muted">未连接真机 · 可下载 ZIP</span>
                     <span v-else-if="matched(a) && !allowed(a)"
                         >请授权 SD 卡根目录或 {{ matched(a)?.files[0].path.split("/")[0] }} 目录</span
                     >
@@ -169,6 +169,30 @@
                         </template>
                     </div>
                 </div>
+                <div class="etx-row border-t border-default pt-3">
+                    <UIcon name="i-lucide-gamepad-2" class="size-5 text-muted" />
+                    <span class="font-medium">模拟器</span>
+                    <template v-if="targets(a).length">
+                        <USelect
+                            v-if="targets(a).length > 1"
+                            v-model="target"
+                            :items="targets(a)"
+                            :aria-label="a.name + ' 模拟机型'"
+                            class="w-36"
+                        />
+                        <span v-else>{{ targets(a)[0].label }}</span>
+                        <span class="text-xs text-muted">{{ types[selected(a).scriptType] }} · 仅写入虚拟 SD 卡</span>
+                        <UButton
+                            class="ml-auto"
+                            variant="soft"
+                            icon="i-lucide-download"
+                            :disabled="!!r.busy"
+                            @click="s.installToSimulator(a, selected(a).value)"
+                            >安装到模拟器</UButton
+                        >
+                    </template>
+                    <span v-else class="text-sm text-muted">暂无适配的模拟机型</span>
+                </div>
                 <details v-if="r.live && allowed(a)" class="border-t border-default pt-3">
                     <summary class="cursor-pointer font-medium">恢复脚本备份</summary>
                     <div class="mt-3 space-y-2">
@@ -197,12 +221,36 @@ import { sizeLabel } from "@/js/edgetx/filesystem";
 import { profiles } from "@/js/edgetx/profiles";
 import { types, type ScriptEntry } from "@/js/edgetx/lua/catalog";
 import { inScope, related, variantFor } from "@/js/edgetx/lua/installer";
+import { simulatorVariant } from "@/js/edgetx/simulator/luaInstall";
+import { preferredRadio, type RadioModel } from "@/js/edgetx/simulator/radio";
 import { preview } from "@/js/edgetx/lua/resources";
 import EdgeTxLuaDetail from "./EdgeTxLuaDetail.vue";
 import EdgeTxLuaConfirm from "./EdgeTxLuaConfirm.vue";
 import EdgeTxPick from "./EdgeTxPick.vue";
 const r = useRadio(),
     s = useLuaStore();
+const target = ref<RadioModel>(preferredRadio());
+const radios = [
+    { value: "tx16s", label: "TX16S 彩屏" },
+    { value: "gx12", label: "GX12 黑白屏" },
+] as const;
+const options = computed(
+    () =>
+        new Map(
+            s.entries.map((entry) => [
+                entry.id,
+                radios.flatMap((radio) => {
+                    const variant = simulatorVariant(entry, radio.value);
+                    return variant ? [{ ...radio, scriptType: variant.type }] : [];
+                }),
+            ]),
+        ),
+);
+const targets = (entry: ScriptEntry) => options.value.get(entry.id) ?? [];
+function selected(entry: ScriptEntry) {
+    const supported = targets(entry);
+    return supported.find(({ value }) => value === target.value) ?? supported[0];
+}
 const filters = ["全部脚本", "已安装", "可更新", "花生出品"];
 const query = ref(""),
     category = ref("全部分类"),
