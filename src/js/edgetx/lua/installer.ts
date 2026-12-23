@@ -54,16 +54,21 @@ export async function inspect(disk: Disk, v: Variant) {
                 break;
             }
     }
+    const removed =
+        v.bundle &&
+        !files.some(
+            (f) => f.actual && /^(WIDGETS\/WINGMAN\/|SCRIPTS\/(WINGMAN\/|TELEMETRY\/WingMn\.lua))/.test(f.path),
+        );
     const state = files.some((f) => f.conflict)
         ? files.some((f) => f.modified)
             ? "本地已修改"
             : "同名冲突"
-        : missing === files.length && !cacheOnly
+        : (missing === files.length || removed) && !cacheOnly
           ? "未安装"
-          : missing
-            ? "文件缺失"
-            : files.some((f) => f.old)
-              ? "可更新"
+          : files.some((f) => f.old)
+            ? "可更新"
+            : missing
+              ? "文件缺失"
               : "已安装";
     return { state, files, version: files.find((f) => f.old)?.old };
 }
@@ -92,7 +97,12 @@ export async function prepareScript(
     contents: Blob[] | null,
 ) {
     if (!entry.variants.includes(v)) throw Error("脚本与安装版本不匹配");
+    if (v.bundle && entry.id !== "wingman") throw Error("无效安装包");
     const state = await inspect(disk, v);
+    if (v.bundle) {
+        const unknown = state.files.filter((f) => f.conflict);
+        if (unknown.length) throw Error(`发现改动或未知版本，请先备份并核对 ${unknown.map((f) => f.path).join("、")}`);
+    }
     const edits: Edit[] = [];
     if (contents) {
         for (const [i, f] of v.files.entries()) {
@@ -105,10 +115,17 @@ export async function prepareScript(
     } else {
         if (state.files.some((f) => f.conflict) || !state.files.some((f) => f.actual))
             throw Error("无法确认脚本归属，请在文件管理中核对");
-        for (const f of state.files) if (f.actual) edits.push({ path: f.path, data: null });
+        for (const f of state.files) {
+            if (!f.actual) continue;
+            // Shared cores and sounds can still be required by the standalone apps.
+            if (v.bundle && !/^(WIDGETS\/WINGMAN\/|SCRIPTS\/(WINGMAN\/|TELEMETRY\/WingMn\.lua))/.test(f.path))
+                continue;
+            edits.push({ path: f.path, data: null });
+        }
     }
     const extra: string[] = [];
     for (const path of caches(v)) {
+        if (v.bundle && !contents && !edits.some((e) => `${e.path}c` === path)) continue;
         const data = await disk.read(path);
         if (data === "dir") throw Error(`编译缓存路径被目录占用 ${path}`);
         if (data) {
@@ -120,13 +137,14 @@ export async function prepareScript(
             edits.push({ path, data: null });
         }
     }
+    if (v.bundle && extra.length) throw Error(`请核对来源不明的缓存 ${extra.join("、")}`);
     if (!contents) await cleanFolder(disk, v, edits);
     const changes = await plan(disk, edits);
     for (const [i, f] of state.files.entries()) {
         const c = changes.find((c) => c.path === f.path);
         if ((!c && contents && f.actual !== f.sha256) || (c && c.before !== f.actual))
             throw Error(`文件发生变化，请重新检查 ${f.path}`);
-        if (!c && contents && state.state === "已安装")
+        if (!v.bundle && !c && contents && state.state === "已安装")
             changes.push({ path: f.path, before: f.sha256, after: f.sha256, bytes: f.bytes, data: contents[i] });
     }
     return {
@@ -156,7 +174,10 @@ export async function recoverScript(disk: Disk, v: Variant, b: Backup, pending: 
         const current = await hash(await disk.read(item.path));
         if (current === "dir") throw Error(`目标位置存在目录 ${item.path}`);
         if (current === item.before) continue;
-        if (current !== item.after) conflicts.push(item.path);
+        if (current !== item.after) {
+            if (v.bundle) throw Error(`文件在备份后已更改，停止恢复 ${item.path}`);
+            conflicts.push(item.path);
+        }
         expected.set(id, current);
         edits.push({ path: item.path, data: item.original });
     }

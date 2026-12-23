@@ -26,7 +26,7 @@ import { dirname, join } from "node:path";
 import { tmpdir, homedir } from "node:os";
 import { zipSync } from "fflate";
 import COS from "cos-nodejs-sdk-v5";
-import { assetPath, catalog, verifiedCatalog } from "../src/js/edgetx/lua/catalog.ts";
+import { assetPath, catalog, catalogPath, verifiedCatalog } from "../src/js/edgetx/lua/catalog.ts";
 
 const root = join(import.meta.dirname, "../src/js/edgetx/lua");
 const read = (path: string) => readFileSync(join(root, path));
@@ -72,10 +72,19 @@ for (const a of entries) {
             ...a.guide.map((g) => `${g.title}\n${g.text}`),
         ].join("\n\n"),
     );
-    const zip = Buffer.from(zipSync(bundle, { mtime: new Date(2020, 0, 1) }));
-    files.set(`${prefix + a.id}-${digest(zip)}.zip`, zip);
+    const options = { mtime: new Date(2020, 0, 1) };
+    if (a.id === "wingman") {
+        for (const v of a.variants) {
+            const screen = v.type === "WIDGETS" ? "color" : "mono";
+            const card = Object.fromEntries(v.files.map((file) => [file.path, bundle[file.path]]));
+            files.set(`${prefix}wingman-${a.version}-${screen}.zip`, Buffer.from(zipSync(card, options)));
+        }
+    } else {
+        const zip = Buffer.from(zipSync(bundle, options));
+        files.set(`${prefix + a.id}-${digest(zip)}.zip`, zip);
+    }
 }
-const index = "catalog/index.json";
+const index = catalogPath;
 const payload = JSON.stringify(entries);
 const key = readFileSync(process.env.EDGETX_LUA_KEY || join(homedir(), ".config/hs-fpv/edgetx-lua-signing.pem"));
 const signature = sign("sha256", Buffer.from(payload), { key, dsaEncoding: "ieee-p1363" }).toString("base64");
@@ -124,6 +133,8 @@ if (process.argv.includes("--publish")) {
         json: "application/json",
         zip: "application/zip",
         png: "image/png",
+        wav: "audio/wav",
+        txt: "text/plain; charset=utf-8",
     };
     for (const [path, Body] of files) {
         const existing = await load(path);

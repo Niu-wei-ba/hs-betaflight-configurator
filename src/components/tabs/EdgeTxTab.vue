@@ -131,7 +131,7 @@
                                         }))
                                     "
                                     @update:model-value="
-                                        (v) => {
+                                        (v: string | undefined) => {
                                             r.language = v ?? '';
                                             r.sound = '';
                                         }
@@ -147,7 +147,7 @@
                                     :model-value="r.theme || undefined"
                                     :items="themes"
                                     @update:model-value="
-                                        (v) => {
+                                        (v: string | undefined) => {
                                             r.theme = v ?? '';
                                             r.image = '';
                                         }
@@ -209,7 +209,7 @@
                 title="音频文件已更改"
                 description="当前音频与这次写入的版本不同。请试听后选择要保留的版本。"
                 @update:open="
-                    (open) => {
+                    (open: boolean) => {
                         if (!open) r.conflict = undefined;
                     }
                 "

@@ -44,7 +44,7 @@
                         { label: '新增图片', value: null },
                         ...(models ?? []).map((e) => ({ label: leaf(e.path), value: e.path })),
                     ]"
-                    @update:model-value="(v) => (r.image = v ?? '')"
+                    @update:model-value="(v: string | null) => (r.image = v ?? '')"
             /></label>
             <label v-if="!r.image">名称<UInput class="max-w-full" v-model="name" maxlength="9" />.png</label>
             <USelect

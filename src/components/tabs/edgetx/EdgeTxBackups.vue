@@ -30,7 +30,7 @@
                 :model-value="dir || undefined"
                 :items="dirs"
                 placeholder="选择分类"
-                @update:model-value="(v) => (dir = v ?? '')"
+                @update:model-value="(v: string | undefined) => (dir = v ?? '')"
             />
             <UButton :disabled="!dir" variant="outline" @click="r.archive([dir], dir + '.zip')">导出分类</UButton>
             <EdgeTxPick label="从备份 ZIP 恢复" accept=".zip" @pick="restoreZip" />
