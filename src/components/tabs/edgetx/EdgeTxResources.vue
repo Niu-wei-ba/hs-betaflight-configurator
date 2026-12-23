@@ -34,7 +34,10 @@
             <EdgeTxPick label="导入 ZIP" accept=".zip" @pick="pick" />
             <EdgeTxPick label="导入目录" folder @pick="pick" />
         </div>
-        <p>官方源下载的 ZIP 可在这里导入。不同声音变体可能覆盖同一语言目录，请先备份。</p>
+        <p v-if="kind === '语音包'">
+            安装中文包后，请在遥控器上选择中文语音，再重新扫描 SD 卡。写入前请核对同名文件并备份。
+        </p>
+        <p v-else>官方源下载的 ZIP 可在这里导入，写入前请先备份。</p>
         <div class="etx-row">
             <a href="https://github.com/EdgeTX/edgetx-sdcard-sounds/releases" target="_blank" rel="noopener noreferrer"
                 >官方语音包</a
@@ -47,6 +50,7 @@
             >
         </div>
         <div class="etx-grid">
+            <EdgeTxCommunitySounds v-if="kind === '语音包'" :query="query" />
             <div v-for="a in visible" :key="a.id" class="etx-panel etx-stack">
                 <h3>{{ display(a) }} {{ a.sizes ? "" : "· " + a.id }}</h3>
                 <span>{{ a.author }} · {{ a.version }} {{ a.bytes ? sizeLabel(a.bytes) : "" }}</span>
@@ -74,6 +78,7 @@ import { ref, computed, onMounted } from "vue";
 import { useCatalog, remote, type Asset } from "@/composables/edgetx/useCatalog";
 import { useRadio } from "@/stores/edgetx/device";
 import { key, sizeLabel } from "@/js/edgetx/filesystem";
+import EdgeTxCommunitySounds from "./EdgeTxCommunitySounds.vue";
 import EdgeTxPick from "./EdgeTxPick.vue";
 const r = useRadio(),
     kind = computed({
