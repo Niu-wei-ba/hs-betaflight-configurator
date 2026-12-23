@@ -123,6 +123,7 @@
                         !s.screen ? "待确认屏幕" : matched(a) ? "适配 " + (r.model || s.screen) : "设备不兼容"
                     }}</UBadge>
                     <span v-if="!r.live" class="text-muted">未连接 · 可下载后手动安装</span>
+                    <span v-else-if="matched(a)?.bundle && !allowed(a)">请授权 SD 卡根目录</span>
                     <span v-else-if="matched(a) && !allowed(a)"
                         >请授权 SD 卡根目录或 {{ matched(a)?.files[0].path.split("/")[0] }} 目录</span
                     >
@@ -138,7 +139,18 @@
                             >使用说明</UButton
                         >
                     </template>
-                    <UButton variant="ghost" color="neutral" icon="i-lucide-download" @click="s.download(a)"
+                    <template v-if="a.id === 'wingman'">
+                        <UButton
+                            v-for="v in variants(a)"
+                            :key="v.type"
+                            variant="ghost"
+                            color="neutral"
+                            icon="i-lucide-download"
+                            @click="s.download(a, v)"
+                            >{{ v.type === "WIDGETS" ? "彩屏 ZIP" : "黑白屏 ZIP" }}</UButton
+                        >
+                    </template>
+                    <UButton v-else variant="ghost" color="neutral" icon="i-lucide-download" @click="s.download(a)"
                         >下载 ZIP</UButton
                     >
                     <div class="ml-auto etx-row">
@@ -153,7 +165,9 @@
                         <template v-else-if="r.live && allowed(a)">
                             <UButton
                                 v-if="
-                                    status(a)?.files.some((f) => f.actual) && !status(a)?.files.some((f) => f.conflict)
+                                    status(a)?.state !== '未安装' &&
+                                    status(a)?.files.some((f) => f.actual) &&
+                                    !status(a)?.files.some((f) => f.conflict)
                                 "
                                 color="error"
                                 variant="ghost"
@@ -162,13 +176,23 @@
                             >
                             <UButton
                                 icon="i-lucide-download"
-                                :disabled="s.checking || s.loading || !status(a)"
+                                :disabled="
+                                    s.checking ||
+                                    s.loading ||
+                                    !status(a) ||
+                                    (a.id === 'wingman' && status(a)?.state === '已安装')
+                                "
                                 @click="s.prepare(a, '安装')"
-                                >{{ labels[status(a)?.state || ""] || "一键安装" }}</UButton
+                                >{{
+                                    a.id === "wingman" && status(a)?.state === "已安装"
+                                        ? "已是当前版"
+                                        : labels[status(a)?.state || ""] || "一键安装"
+                                }}</UButton
                             >
                         </template>
                     </div>
                 </div>
+                <WingmanSettings v-if="a.id === 'wingman' && r.live && allowed(a)" :key="s.screen" />
                 <details v-if="r.live && allowed(a)" class="border-t border-default pt-3">
                     <summary class="cursor-pointer font-medium">恢复脚本备份</summary>
                     <div class="mt-3 space-y-2">
@@ -198,6 +222,7 @@ import { profiles } from "@/js/edgetx/profiles";
 import { types, type ScriptEntry } from "@/js/edgetx/lua/catalog";
 import { inScope, related, variantFor } from "@/js/edgetx/lua/installer";
 import { preview } from "@/js/edgetx/lua/resources";
+import WingmanSettings from "./WingmanSettings.vue";
 import EdgeTxLuaDetail from "./EdgeTxLuaDetail.vue";
 import EdgeTxLuaConfirm from "./EdgeTxLuaConfirm.vue";
 import EdgeTxPick from "./EdgeTxPick.vue";

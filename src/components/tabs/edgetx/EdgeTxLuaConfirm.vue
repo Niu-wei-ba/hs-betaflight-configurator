@@ -26,7 +26,7 @@
         :dismissible="!r.busy"
         :close="!r.busy"
         @update:open="
-            (v) => {
+            (v: boolean) => {
                 if (!v && !r.busy) s.review = undefined;
             }
         "
@@ -50,7 +50,7 @@
                         {{ task.entry.author }} · {{ task.state.version ? task.state.version + " → " : "" }}v{{
                             task.entry.version
                         }}
-                        · {{ task.entry === bundled ? "地面站内置" : "已验证签名" }}
+                        · {{ builtins.includes(task.entry) ? "地面站内置" : "已验证签名" }}
                     </p>
                 </div>
                 <p v-if="task.action === '卸载'" class="font-semibold text-error">
@@ -130,7 +130,7 @@ import { computed, ref } from "vue";
 import { useRadio } from "@/stores/edgetx/device";
 import { useLuaStore } from "@/stores/edgetx/lua";
 import { types } from "@/js/edgetx/lua/catalog";
-import { bundled } from "@/js/edgetx/lua/resources";
+import { builtins } from "@/js/edgetx/lua/resources";
 import EdgeTxProgress from "./EdgeTxProgress.vue";
 const s = useLuaStore(),
     r = useRadio();

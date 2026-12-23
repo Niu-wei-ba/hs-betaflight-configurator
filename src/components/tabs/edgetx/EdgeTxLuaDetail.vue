@@ -43,7 +43,12 @@
             <div v-for="v in entry.variants" :key="v.screens[0]">
                 <strong>{{ types[v.type] }} · {{ v.screens.join(" / ") }}</strong>
                 <p>{{ v.screens.flatMap((size) => profiles[size] || []).join("、") }}</p>
-                <code v-for="f in v.files" :key="f.path" class="block">{{ f.path }} · {{ sizeLabel(f.bytes) }}</code>
+                <details>
+                    <summary class="cursor-pointer">安装文件（{{ v.files.length }}）</summary>
+                    <code v-for="f in v.files" :key="f.path" class="block"
+                        >{{ f.path }} · {{ sizeLabel(f.bytes) }}</code
+                    >
+                </details>
             </div>
         </template>
         <template v-else-if="section === 3">

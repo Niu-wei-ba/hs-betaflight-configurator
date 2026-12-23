@@ -1,0 +1,1452 @@
+{
+  "id": "wingman",
+  "name": "Flight Wingman",
+  "alias": "Wingman",
+  "author": "Mariator-pro",
+  "version": "1.5.1",
+  "updated": "2026-12-23",
+  "category": "飞行辅助",
+  "official": false,
+  "logs": false,
+  "license": "GPL-2.0-only · Mariator-pro · 1.5.1 中文适配公开测试版",
+  "description": "飞前检查、电池管理、链路告警和扫码找机。彩屏中文界面，黑白屏英文界面，均提供中文语音。",
+  "requirements": "公开测试版，尚未实机验证。请先备份，拆桨做台架测试。安装时授权 SD 卡根目录。彩屏以 EdgeTX 2.11+、ELRS 4+ 为目标，黑白屏优先验证 GX12。启用飞控遥测并搜索传感器。",
+  "previews": [
+    "480x272",
+    "480x320",
+    "800x480",
+    "128x64",
+    "212x64"
+  ],
+  "variants": [
+    {
+      "type": "WIDGETS",
+      "bundle": "wingman",
+      "screens": [
+        "480x272",
+        "480x320",
+        "800x480"
+      ],
+      "steps": [
+        "请在当前模型添加全屏 Wingman 组件。",
+        "在工具菜单打开 Flight Bag 设置模块和语言。"
+      ],
+      "files": [
+        {
+          "source": "scripts__flightbag__apps.lua",
+          "path": "SCRIPTS/FLIGHTBAG/apps.lua",
+          "sha256": "1df23ff4a603872778abc98ee98236c49e67f9356fe11f682ce3b6da902eef57",
+          "bytes": 18747,
+          "history": [
+            {
+              "sha256": "541193f927e55a55ec8f2c68834406ea1a29508d731cd8eafd9be0430efca750",
+              "version": "原版 1.5.1"
+            },
+            {
+              "sha256": "79c101b1e92312fb86df9629108b3052f715af2b03c6908b29ffd74b41076230",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__flightbag__batteries.lua",
+          "path": "SCRIPTS/FLIGHTBAG/batteries.lua",
+          "sha256": "99f4acc0169358807939443bce513a33c3e10868a9ba9ea43694a385547d1971",
+          "bytes": 22292,
+          "history": []
+        },
+        {
+          "source": "scripts__flightbag__batteries_model.lua",
+          "path": "SCRIPTS/FLIGHTBAG/batteries_model.lua",
+          "sha256": "63121ee781516f71065b4b52cbc4b396cb96e286bbfc4a91d7e65bbe64dc2722",
+          "bytes": 13648,
+          "history": []
+        },
+        {
+          "source": "scripts__flightbag__flights.lua",
+          "path": "SCRIPTS/FLIGHTBAG/flights.lua",
+          "sha256": "31a62f4f375356659b95b330a4e5015defa6b56f5d962d07ffa0cbd88ddf8a5a",
+          "bytes": 4947,
+          "history": [
+            {
+              "sha256": "b75675bdde7306be3c6788786456897403a23d34852317c7fa67bbac9a525f34",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__flightbag__flights_model.lua",
+          "path": "SCRIPTS/FLIGHTBAG/flights_model.lua",
+          "sha256": "ea9d7e59742eba45bcad5a68908b0855d20debce3785ba6e6a8877dcd2286fc2",
+          "bytes": 1824,
+          "history": [
+            {
+              "sha256": "9102f07df216a7d269b69872596b10ba9e7401180879cf0325e46c74e1cfcbda",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__flightbag__lang__cn.lua",
+          "path": "SCRIPTS/FLIGHTBAG/lang/cn.lua",
+          "sha256": "f103f1a5cffdcdd009ca8fd1468d9aa8b9aea35c29474a6ebbbb0b753992c818",
+          "bytes": 8737,
+          "history": [
+            {
+              "sha256": "05267c9103fb51e203d9a24f381babbfc844ebc1c99667b21029d2618092881d",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__flightbag__lang__de.lua",
+          "path": "SCRIPTS/FLIGHTBAG/lang/de.lua",
+          "sha256": "c371530236151ddf12a69bff2d9480b78e9189b82602a1b1696fe7ba81d5ba99",
+          "bytes": 9411,
+          "history": [
+            {
+              "sha256": "0bc0e46f9678572805f3d19ae91d7dd53414672db5e23f2a284f040842815797",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__flightbag__lang__en.lua",
+          "path": "SCRIPTS/FLIGHTBAG/lang/en.lua",
+          "sha256": "e042b8e96832b8c07e68811c4edc13c9282365c58270fd7ae0344c1bfa93ddfa",
+          "bytes": 9196,
+          "history": [
+            {
+              "sha256": "b5e2a34a84e027d1db693285b16807637ae75c2180c9f36cbd1df1d2c4cedd79",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__flightbag__models.lua",
+          "path": "SCRIPTS/FLIGHTBAG/models.lua",
+          "sha256": "89945fcc9cbcc1e60275fccc7eecbf70884ebef795dedded4efc6126f57f6118",
+          "bytes": 18833,
+          "history": []
+        },
+        {
+          "source": "scripts__flightbag__models_model.lua",
+          "path": "SCRIPTS/FLIGHTBAG/models_model.lua",
+          "sha256": "69090fad8ea43b1f7d77afea0fc7ccef89579fe80a5a4f075f5aac326733a52e",
+          "bytes": 26242,
+          "history": []
+        },
+        {
+          "source": "scripts__flightbag__settings.lua",
+          "path": "SCRIPTS/FLIGHTBAG/settings.lua",
+          "sha256": "1276f0d5dc7b83ab5355d260724f5bad6905f5b9efab6d4c4b18b6e3fec721c6",
+          "bytes": 6673,
+          "history": []
+        },
+        {
+          "source": "scripts__flightbag__settings_model.lua",
+          "path": "SCRIPTS/FLIGHTBAG/settings_model.lua",
+          "sha256": "efe0f39ffa7d729eb54793feb2f8e823f3b1e2b6784f3c38818f29ccf86afee2",
+          "bytes": 12783,
+          "history": []
+        },
+        {
+          "source": "scripts__flightbag__ui.lua",
+          "path": "SCRIPTS/FLIGHTBAG/ui.lua",
+          "sha256": "e7ea7ac911cf366a182637aed36df8712cc10714b83f01902a481a6669069c47",
+          "bytes": 17323,
+          "history": [
+            {
+              "sha256": "b89edf24a7bc3e164ffb8cab8a36ef0030d3b74e26bce7c8dc0023d3ff80f010",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__gpshomer__compass.lua",
+          "path": "SCRIPTS/GPSHOMER/compass.lua",
+          "sha256": "b6d88340fe5c65f0c2b3e2da5e032850b2d5607e98b598513223f05c92f73cd4",
+          "bytes": 11595,
+          "history": []
+        },
+        {
+          "source": "scripts__gpshomer__core.lua",
+          "path": "SCRIPTS/GPSHOMER/core.lua",
+          "sha256": "a9b16787f96bd8bdfe1f1be0c9bb8242bf7283d0cd3477b97025f10c9c10f88b",
+          "bytes": 78163,
+          "history": [
+            {
+              "sha256": "f7da515171da990e3d506908d113fa75e47b0b53a478d77efb5487ca46f28a71",
+              "version": "原版 1.5.1"
+            },
+            {
+              "sha256": "9e86ec058af92e5dc8e575a4c2970cc1b16a73de24c0286e873b8e63eb261dea",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__gpshomer__icon.png",
+          "path": "SCRIPTS/GPSHOMER/icon.png",
+          "sha256": "6f175b21a44c896cf8aa75b816cf9863af4a220258fa9534e4ccdf4e87e6362b",
+          "bytes": 4990,
+          "history": []
+        },
+        {
+          "source": "scripts__gpshomer__lang__cn.lua",
+          "path": "SCRIPTS/GPSHOMER/lang/cn.lua",
+          "sha256": "908c44553d7435e80db7a2a6599ba88baab85f66b7db8ae48d81824940fc5b7b",
+          "bytes": 2562,
+          "history": []
+        },
+        {
+          "source": "scripts__gpshomer__lang__de.lua",
+          "path": "SCRIPTS/GPSHOMER/lang/de.lua",
+          "sha256": "ce68017af79db3f9c7a30f52665bfb464223c7a45f0d7d141eee90e075e650b4",
+          "bytes": 2949,
+          "history": []
+        },
+        {
+          "source": "scripts__gpshomer__lang__en.lua",
+          "path": "SCRIPTS/GPSHOMER/lang/en.lua",
+          "sha256": "4ef1b07cc7493fa6a41be235a05d17e5955433436c063a48d29a3cd13144a7aa",
+          "bytes": 2779,
+          "history": [
+            {
+              "sha256": "71c9d0a1a2d35d6ee0a91b5660ab5a975731b883d188c8771403fc525f62b463",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__gpshomer__manifest.lua",
+          "path": "SCRIPTS/GPSHOMER/manifest.lua",
+          "sha256": "b5cf554b5ab52d67e80779bac99d592ba2c77d574f91051401efd6109dff8c4b",
+          "bytes": 3773,
+          "history": []
+        },
+        {
+          "source": "scripts__gpshomer__qr.lua",
+          "path": "SCRIPTS/GPSHOMER/qr.lua",
+          "sha256": "859568e1033f09f2c552c871b7c8f1c66e3d1deaef8428fcfceb80fb359942ed",
+          "bytes": 12350,
+          "history": []
+        },
+        {
+          "source": "scripts__lipony__core.lua",
+          "path": "SCRIPTS/LIPONY/core.lua",
+          "sha256": "a9f1cc04d67373ab48b8adc6f495f4ac08e7949def5df62521371a053419679a",
+          "bytes": 77664,
+          "history": [
+            {
+              "sha256": "ad324f0d299446a256d8512028cea1d164693ad61f21dacc97abce4cf912e8e1",
+              "version": "原版 1.5.1"
+            },
+            {
+              "sha256": "0bf2a20aa17afdba26d83d978dadbc03602db52d781d9335fa4ec3d1e7eb9cc7",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__lipony__icon.png",
+          "path": "SCRIPTS/LIPONY/icon.png",
+          "sha256": "14d9627389947e364f33d3a5d5802a838351c06437bb6f835a1777674e5bdd08",
+          "bytes": 4780,
+          "history": []
+        },
+        {
+          "source": "scripts__lipony__lang__cn.lua",
+          "path": "SCRIPTS/LIPONY/lang/cn.lua",
+          "sha256": "3a83f249922cfc0a1f7adbf83e3924a7c5f5e96906cae07575bc811f7d6abd98",
+          "bytes": 3000,
+          "history": []
+        },
+        {
+          "source": "scripts__lipony__lang__de.lua",
+          "path": "SCRIPTS/LIPONY/lang/de.lua",
+          "sha256": "ef0a37720afb24388f76e00db1ecd76bebd55d1873d0b9cc08eab818b993d577",
+          "bytes": 3563,
+          "history": []
+        },
+        {
+          "source": "scripts__lipony__lang__en.lua",
+          "path": "SCRIPTS/LIPONY/lang/en.lua",
+          "sha256": "0fd58d00818ecc3a7a6e3fe98b37ffccd23124e83282236e6be7850b4812cd97",
+          "bytes": 3487,
+          "history": [
+            {
+              "sha256": "25585ce733c8da1457b7210ee5dcaa509da3c7d0a4b229faa52e27a9de0cee3a",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__lipony__manifest.lua",
+          "path": "SCRIPTS/LIPONY/manifest.lua",
+          "sha256": "b2471630fee366d89aee7e50be34d76329b4c0e0d67e1889fde5ab10cdd06451",
+          "bytes": 3816,
+          "history": []
+        },
+        {
+          "source": "scripts__sntnl__core.lua",
+          "path": "SCRIPTS/SNTNL/core.lua",
+          "sha256": "2b751866a759216a707e328c149903f1f79754c0b17647b56dbc8542b9f5bf13",
+          "bytes": 49213,
+          "history": [
+            {
+              "sha256": "7abb11fc29654f03f7ffab9fad8ec0c76b917df53f81ce0c16a2d935e1609f09",
+              "version": "原版 1.5.1"
+            },
+            {
+              "sha256": "d8640c087c408dc56b1448e5475b880f2066c5968c5abd67b61117807b83504b",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__sntnl__icon.png",
+          "path": "SCRIPTS/SNTNL/icon.png",
+          "sha256": "01f768a97fd9c4fdcb215c7f6de88eacea762a1921c9e92ffe59573666e8b053",
+          "bytes": 5979,
+          "history": []
+        },
+        {
+          "source": "scripts__sntnl__lang__cn.lua",
+          "path": "SCRIPTS/SNTNL/lang/cn.lua",
+          "sha256": "71c9da3969242b9dc4b93f64571ba274e7f206fec175b12553e35c7e7091800a",
+          "bytes": 2152,
+          "history": []
+        },
+        {
+          "source": "scripts__sntnl__lang__de.lua",
+          "path": "SCRIPTS/SNTNL/lang/de.lua",
+          "sha256": "db0d15c3590b14f9fd280e60ab1748dd6cdab0b5378ece550954788306c05c5b",
+          "bytes": 2387,
+          "history": []
+        },
+        {
+          "source": "scripts__sntnl__lang__en.lua",
+          "path": "SCRIPTS/SNTNL/lang/en.lua",
+          "sha256": "1e6212ee2c991983983b0716960781b13145a1f0e9f9e7ffb849ec76ffae0494",
+          "bytes": 2341,
+          "history": [
+            {
+              "sha256": "663298cf178f32c499a0dd3ca8a12b4faf77b14ebea62b2d79dc9352215634a2",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__sntnl__manifest.lua",
+          "path": "SCRIPTS/SNTNL/manifest.lua",
+          "sha256": "14430cca453d0e9adfc2f4d477f5415864d881add9b1f5c8da0a79579a055a41",
+          "bytes": 3448,
+          "history": []
+        },
+        {
+          "source": "scripts__tools__flightbag.lua",
+          "path": "SCRIPTS/TOOLS/FLIGHTBAG.lua",
+          "sha256": "d4207b8af482bd129ee0a45278bccf6744d770df50b58ced1d2c11c7cf28670d",
+          "bytes": 14567,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__core.lua",
+          "path": "SCRIPTS/WINGMAN/core.lua",
+          "sha256": "5c8d73bbc54325b722b90d6550e65cd35c5da71c495f438db1889cb1bfa0b7c7",
+          "bytes": 85734,
+          "history": [
+            {
+              "sha256": "2eb947e702479c7d8f2c2fe4509f2268608450f31e519b1e65456b73eec33266",
+              "version": "原版 1.5.1"
+            },
+            {
+              "sha256": "e712748653fecff33932cf222704def1c32929a4438d75cda252f3268e7767c7",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__wingman__icon.png",
+          "path": "SCRIPTS/WINGMAN/icon.png",
+          "sha256": "bed43fb3db17ea2013a71b1eb64b00d0d81d8b018c32956d3cfb6024659e770b",
+          "bytes": 6397,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__lang__cn.lua",
+          "path": "SCRIPTS/WINGMAN/lang/cn.lua",
+          "sha256": "1c5effcdeb997a9e830d5a5e5264c38b27bb1e55fd14cd743e858e0c65b93095",
+          "bytes": 2518,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__lang__de.lua",
+          "path": "SCRIPTS/WINGMAN/lang/de.lua",
+          "sha256": "69336dc6c5ec094b9d54f7adc3c6aaa23555604d0dd3734f7a2692d20ca54238",
+          "bytes": 2938,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__lang__en.lua",
+          "path": "SCRIPTS/WINGMAN/lang/en.lua",
+          "sha256": "b5c6a80cfa17c7c705ffc659005e0f872f2245fdfa9a62ca49e632ab6c41eedd",
+          "bytes": 2917,
+          "history": [
+            {
+              "sha256": "cab8efc907287a5e4862c0c391010657056ff48745dc20db94882b97c2ce38ad",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__wingman__manifest.lua",
+          "path": "SCRIPTS/WINGMAN/manifest.lua",
+          "sha256": "a4e5123a9309b5eef76387af2cb4c419965eec7513fa9d6c1029a7e1a79e5071",
+          "bytes": 3128,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__switches.lua",
+          "path": "SCRIPTS/WINGMAN/switches.lua",
+          "sha256": "7d3db2b58187e2dd6cff2ef28437fae8406f13cf5eee58a06c6372c1e95ac2af",
+          "bytes": 17448,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__altitude.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/altitude.wav",
+          "sha256": "aa62dabe395faa5c4399f7d847efb8c4abffab98ab9ec8f360e36763a298a8b8",
+          "bytes": 51984,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cnaltitude.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cnaltitude.wav",
+          "sha256": "fa2dfd3704a7f8afb2d87ac8142c52fce03f4c0757116a7deea14fea165c4391",
+          "bytes": 45512,
+          "history": [
+            {
+              "sha256": "5af620ce6669954ed73ccf77fc0939f01f8f8edb2f9a74bbcf9e30a90110b529",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cndistance.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cndistance.wav",
+          "sha256": "7ecad2159c4ae83f8e21f91e7d8cba330749761e2a720845428e9531e64aba0b",
+          "bytes": 46046,
+          "history": [
+            {
+              "sha256": "0e0bbc67f8e70813ef48571eb44b42914067f9ee76e2023554805124b579de5a",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cngpsfix.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cngpsfix.wav",
+          "sha256": "60775f2ab8496f7a8e2235fb28bbf5ad388d58a154ed99f55e518f88a04612cb",
+          "bytes": 44538,
+          "history": [
+            {
+              "sha256": "5dab0467ed58e9d19146640c5f46b3127effd6264145d8e40347f2c3a3bab79b",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cngpslost.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cngpslost.wav",
+          "sha256": "6c30a5378b6d9573db0ef10c90cbd3c0758ef2cfa9181491d5f50323939e76bb",
+          "bytes": 44064,
+          "history": [
+            {
+              "sha256": "c626dd1334bd0a9b7ab151164d4ef65e37aa4bedf913d999f1acf3be5a678db8",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cngpsready.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cngpsready.wav",
+          "sha256": "7cc64176da0489cba584f76951fd0e5f0a5e33d5fd9702fecbc1cebaf4637a82",
+          "bytes": 43668,
+          "history": [
+            {
+              "sha256": "fa3aaa22e5583cfddb9b962919a775d468c680d54295d1b4bc2c0f687a80c4d5",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cngpsrec.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cngpsrec.wav",
+          "sha256": "525ad25990d9369dc345f8a6e8eb204382c51901e0d827dc7406c6d13b789ae2",
+          "bytes": 48594,
+          "history": [
+            {
+              "sha256": "924bf5156e30ba7838e295d33e87b2b8d2e0613d5030775a6a9c3690ac83b042",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__distance.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/distance.wav",
+          "sha256": "ed5a1b5a89bdbd31979d7895d128e735b27813520ad2043431ed760fd94f4b87",
+          "bytes": 50330,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__gpsfix.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/gpsfix.wav",
+          "sha256": "377a0c5327cfee8fcf83ffcf40a45b2eb8c65ff13b06d13b1177811e1a5c85be",
+          "bytes": 30766,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__gpslost.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/gpslost.wav",
+          "sha256": "3ca043a535a5803fc396de007f38c0e06cf512bba3b75e30e477a1310fd35d08",
+          "bytes": 46402,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__gpsready.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/gpsready.wav",
+          "sha256": "fa7af19c0df486fe39af8bb72b10f082e36445850681cdee5a991be6cfd59015",
+          "bytes": 41632,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__gpsrec.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/gpsrec.wav",
+          "sha256": "7a20e21c42ce1e402fb627067d822752c3c7cd94cb79925f91d54684f0d35bdc",
+          "bytes": 49020,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__lipony__charge.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/charge.wav",
+          "sha256": "9f1ef76eab386a6e0c6bc193b0b433e00dbc9526435672bc7e9e4fdbf8105bb8",
+          "bytes": 54608,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__lipony__cncharge.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/cncharge.wav",
+          "sha256": "ba1bc01c2fae899604b1fd8ddd22aceb7c2c0f4a389d59068b528d264b88a599",
+          "bytes": 42352,
+          "history": [
+            {
+              "sha256": "5bbcb4521e01d4a97fe74046a90cb4a9913b35b379e4742c1d22968f56168cfe",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__lipony__cncrit.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/cncrit.wav",
+          "sha256": "408ec99e5ea7ae49d0da041bbfd329b820148a95e9e9a1bb2b5424197acbfc91",
+          "bytes": 45032,
+          "history": [
+            {
+              "sha256": "30a38b39e9aba52fabd43f96fe056483a090882125a520f43b48946e29bcad0d",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__lipony__cnnopack.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/cnnopack.wav",
+          "sha256": "36217a59aabe9ee9144e66a2b00da8cecf78211b21e958abb1fd4f4b59302016",
+          "bytes": 50650,
+          "history": [
+            {
+              "sha256": "547979d27a5a50edcdd26440baf1819eae745829c120b394fefc0064737d11cf",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__lipony__cnwarn.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/cnwarn.wav",
+          "sha256": "dea7415d522a4e3b055d39186c4e8c42410d8673ed82c6e02618178fc29fdc0e",
+          "bytes": 41690,
+          "history": [
+            {
+              "sha256": "466a3b456d20be4240f35010cdc0aced1a531eec05912c86568a5d64c2f02008",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__lipony__crit.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/crit.wav",
+          "sha256": "64db770c40b9d984a22008375f6047b7258830c4ebbbf7333d25f4a8e1b2df66",
+          "bytes": 92140,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__lipony__nopack.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/nopack.wav",
+          "sha256": "ea1151feaf5d16261bcdd5c46136daecbf91297f233a58b10081f06e2b09f6c6",
+          "bytes": 54312,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__lipony__warn.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/warn.wav",
+          "sha256": "c480ef89b89514a0b3f851b77de912d816aa6672a64e0578693c47cca8174972",
+          "bytes": 85696,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cfgerr.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cfgerr.wav",
+          "sha256": "3303532bf6069d3b0a9353c703d54228a008533ebddbcf44e73988e5593d0821",
+          "bytes": 92694,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cncfgerr.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cncfgerr.wav",
+          "sha256": "f40d588769ef0a4d9f3823698ba162cb33b6bdd05b2f64b66c707d9026bbe539",
+          "bytes": 55248,
+          "history": [
+            {
+              "sha256": "821b766e71db0931dd10583f4ce980108255b71cf7c6ad63b49c82147b4895d2",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cnlinkconn.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cnlinkconn.wav",
+          "sha256": "3e27d2c8e1e5e450a639772e7b695e82d5054962ff75788dd0821133a0f5ae88",
+          "bytes": 53098,
+          "history": [
+            {
+              "sha256": "6fffbc6ca3a48a2318cf2edf14e3f39b948950783a3e09e8e4d38e71caeb5bef",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cnlinklost.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cnlinklost.wav",
+          "sha256": "3d047148f93712fa27ea5a74e2271168962ac57301e36ff10279b0bf8d77a316",
+          "bytes": 47736,
+          "history": [
+            {
+              "sha256": "a58975105ed5e1897a0c1c01b60578a524ce8522a0744c2af96d196d3c40d7ca",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cnlinkrec.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cnlinkrec.wav",
+          "sha256": "cb6a4f12b1318df2c2cb10e398019b992a7e1b60e06a540b3babc01e4edb0d0e",
+          "bytes": 51846,
+          "history": [
+            {
+              "sha256": "ba9ac63bc1c147d195aa3d4b1440643bf2bc73bd7da6631a798e31fedbc9f591",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cnstage1.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cnstage1.wav",
+          "sha256": "08ac8b5f70c3c3397d8325b8eb5a5d1e39fd013e5a73cf8537f832affec7370f",
+          "bytes": 32364,
+          "history": [
+            {
+              "sha256": "28881c160f1c8d066043c7b9acac4e94d7eac57768c353541c864e5bfec52a76",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cnstage2.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cnstage2.wav",
+          "sha256": "12d72ada796435c49c8a852585b4de6711f4bc5ad6c12c76d235824eb621e28c",
+          "bytes": 38010,
+          "history": [
+            {
+              "sha256": "7fada1ae7c8268e5293afe178fc78c536594c6a61228fffaffafe94c4e82c737",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cntelelost.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cntelelost.wav",
+          "sha256": "3d047148f93712fa27ea5a74e2271168962ac57301e36ff10279b0bf8d77a316",
+          "bytes": 47736,
+          "history": [
+            {
+              "sha256": "a58975105ed5e1897a0c1c01b60578a524ce8522a0744c2af96d196d3c40d7ca",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__linkconn.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/linkconn.wav",
+          "sha256": "8d0c77342defc4e8b297b2f82a7c3ac7ac361bff1d819aeaa5d4edf0ac2f33a0",
+          "bytes": 55762,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__linklost.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/linklost.wav",
+          "sha256": "29db2e099612257c7d7e1d17c53fb3114758baa2975e8bc1fe1f8da8df7a921d",
+          "bytes": 53502,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__linkrec.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/linkrec.wav",
+          "sha256": "5cd635aa0b5008c373bf729d744589b437206bed51703fec695acab0b8353397",
+          "bytes": 52308,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__stage1.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/stage1.wav",
+          "sha256": "e5726ee7ee835e1334ac8ad220237a79b3d7a0fedebac8380de602c583f0ec4b",
+          "bytes": 60402,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__stage2.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/stage2.wav",
+          "sha256": "6536b9bb69b433649405dc128872de04803730b76bd0e0e0af067e96adc7df97",
+          "bytes": 104342,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__telelost.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/telelost.wav",
+          "sha256": "c73dd4d72e225a9f06c2ca787ac73b4ce6baacdadd3c09d5bceccea5d445e8e8",
+          "bytes": 70798,
+          "history": []
+        },
+        {
+          "source": "widgets__wingman__cn.lua",
+          "path": "WIDGETS/WINGMAN/cn.lua",
+          "sha256": "9112afa0721782b79e48f4d6fb7c629750b6bf50b5b33a48773a0a3a231e2c7c",
+          "bytes": 5161,
+          "history": [
+            {
+              "sha256": "662cde1cec528fbd48f40e42e33d33b51ac023bc6d63d686a506ad4df135f8f9",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "widgets__wingman__horizon.lua",
+          "path": "WIDGETS/WINGMAN/horizon.lua",
+          "sha256": "02c58fe93dd0d338883596dfd00544159069ca6505286e4a9de15316b22b219b",
+          "bytes": 26553,
+          "history": []
+        },
+        {
+          "source": "widgets__wingman__main.lua",
+          "path": "WIDGETS/WINGMAN/main.lua",
+          "sha256": "47e818f2cb057336eddbff56070e9e35257cc162d89044ecce00c9f7dd510963",
+          "bytes": 139054,
+          "history": [
+            {
+              "sha256": "428cb1e5ad6c76be7f776a82e19561f2f5c08b7936ae39ee19f98fa4e8b0f8da",
+              "version": "原版 1.5.1"
+            },
+            {
+              "sha256": "fc05d662d24cd1850e1128b7ba87d3fbb21c1262c2790321ded4317a8a2ed3c0",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "widgets__wingman__tiles.lua",
+          "path": "WIDGETS/WINGMAN/tiles.lua",
+          "sha256": "10839c78d26b7242dcaf58530d8b6e41b3e087a4d330bcc51168b59b417b1034",
+          "bytes": 18172,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__license.txt",
+          "path": "SCRIPTS/WINGMAN/LICENSE.txt",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+          "bytes": 18092,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__notice.txt",
+          "path": "SCRIPTS/WINGMAN/NOTICE.txt",
+          "sha256": "72da68e3571425e668fdf8a52a259be93f477f936fdea844e557018a1cf5d79c",
+          "bytes": 327,
+          "history": [
+            {
+              "sha256": "ac24d9785f0cb8a47f430da8317b60ba71c21a90e827263218f1ad4e25984ffc",
+              "version": "中文测试版 1"
+            },
+            {
+              "sha256": "3c1d5a5bd9ff1ba981942f82e3efc98ad00c8514ef558b2ce90309d2a109bb9c",
+              "version": "中文测试版 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "TELEMETRY",
+      "bundle": "wingman",
+      "screens": [
+        "128x64",
+        "212x64"
+      ],
+      "steps": [
+        "请在当前模型的显示设置里添加 Script → WingMn。",
+        "短按 ENT 翻页。滚轮或加减键选择，ENT 编辑或确认，长按 EXIT 退出找机。出现 RELOAD PROFILE 时，请重新进入设置。"
+      ],
+      "files": [
+        {
+          "source": "scripts__gpshomer__compass.lua",
+          "path": "SCRIPTS/GPSHOMER/compass.lua",
+          "sha256": "b6d88340fe5c65f0c2b3e2da5e032850b2d5607e98b598513223f05c92f73cd4",
+          "bytes": 11595,
+          "history": []
+        },
+        {
+          "source": "scripts__gpshomer__core.lua",
+          "path": "SCRIPTS/GPSHOMER/core.lua",
+          "sha256": "a9b16787f96bd8bdfe1f1be0c9bb8242bf7283d0cd3477b97025f10c9c10f88b",
+          "bytes": 78163,
+          "history": [
+            {
+              "sha256": "f7da515171da990e3d506908d113fa75e47b0b53a478d77efb5487ca46f28a71",
+              "version": "原版 1.5.1"
+            },
+            {
+              "sha256": "9e86ec058af92e5dc8e575a4c2970cc1b16a73de24c0286e873b8e63eb261dea",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__gpshomer__icon.png",
+          "path": "SCRIPTS/GPSHOMER/icon.png",
+          "sha256": "6f175b21a44c896cf8aa75b816cf9863af4a220258fa9534e4ccdf4e87e6362b",
+          "bytes": 4990,
+          "history": []
+        },
+        {
+          "source": "scripts__gpshomer__lang__cn.lua",
+          "path": "SCRIPTS/GPSHOMER/lang/cn.lua",
+          "sha256": "908c44553d7435e80db7a2a6599ba88baab85f66b7db8ae48d81824940fc5b7b",
+          "bytes": 2562,
+          "history": []
+        },
+        {
+          "source": "scripts__gpshomer__lang__de.lua",
+          "path": "SCRIPTS/GPSHOMER/lang/de.lua",
+          "sha256": "ce68017af79db3f9c7a30f52665bfb464223c7a45f0d7d141eee90e075e650b4",
+          "bytes": 2949,
+          "history": []
+        },
+        {
+          "source": "scripts__gpshomer__lang__en.lua",
+          "path": "SCRIPTS/GPSHOMER/lang/en.lua",
+          "sha256": "4ef1b07cc7493fa6a41be235a05d17e5955433436c063a48d29a3cd13144a7aa",
+          "bytes": 2779,
+          "history": [
+            {
+              "sha256": "71c9d0a1a2d35d6ee0a91b5660ab5a975731b883d188c8771403fc525f62b463",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__gpshomer__manifest.lua",
+          "path": "SCRIPTS/GPSHOMER/manifest.lua",
+          "sha256": "b5cf554b5ab52d67e80779bac99d592ba2c77d574f91051401efd6109dff8c4b",
+          "bytes": 3773,
+          "history": []
+        },
+        {
+          "source": "scripts__gpshomer__qr.lua",
+          "path": "SCRIPTS/GPSHOMER/qr.lua",
+          "sha256": "859568e1033f09f2c552c871b7c8f1c66e3d1deaef8428fcfceb80fb359942ed",
+          "bytes": 12350,
+          "history": []
+        },
+        {
+          "source": "scripts__lipony__core.lua",
+          "path": "SCRIPTS/LIPONY/core.lua",
+          "sha256": "a9f1cc04d67373ab48b8adc6f495f4ac08e7949def5df62521371a053419679a",
+          "bytes": 77664,
+          "history": [
+            {
+              "sha256": "ad324f0d299446a256d8512028cea1d164693ad61f21dacc97abce4cf912e8e1",
+              "version": "原版 1.5.1"
+            },
+            {
+              "sha256": "0bf2a20aa17afdba26d83d978dadbc03602db52d781d9335fa4ec3d1e7eb9cc7",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__lipony__icon.png",
+          "path": "SCRIPTS/LIPONY/icon.png",
+          "sha256": "14d9627389947e364f33d3a5d5802a838351c06437bb6f835a1777674e5bdd08",
+          "bytes": 4780,
+          "history": []
+        },
+        {
+          "source": "scripts__lipony__lang__cn.lua",
+          "path": "SCRIPTS/LIPONY/lang/cn.lua",
+          "sha256": "3a83f249922cfc0a1f7adbf83e3924a7c5f5e96906cae07575bc811f7d6abd98",
+          "bytes": 3000,
+          "history": []
+        },
+        {
+          "source": "scripts__lipony__lang__de.lua",
+          "path": "SCRIPTS/LIPONY/lang/de.lua",
+          "sha256": "ef0a37720afb24388f76e00db1ecd76bebd55d1873d0b9cc08eab818b993d577",
+          "bytes": 3563,
+          "history": []
+        },
+        {
+          "source": "scripts__lipony__lang__en.lua",
+          "path": "SCRIPTS/LIPONY/lang/en.lua",
+          "sha256": "0fd58d00818ecc3a7a6e3fe98b37ffccd23124e83282236e6be7850b4812cd97",
+          "bytes": 3487,
+          "history": [
+            {
+              "sha256": "25585ce733c8da1457b7210ee5dcaa509da3c7d0a4b229faa52e27a9de0cee3a",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__lipony__manifest.lua",
+          "path": "SCRIPTS/LIPONY/manifest.lua",
+          "sha256": "b2471630fee366d89aee7e50be34d76329b4c0e0d67e1889fde5ab10cdd06451",
+          "bytes": 3816,
+          "history": []
+        },
+        {
+          "source": "scripts__sntnl__core.lua",
+          "path": "SCRIPTS/SNTNL/core.lua",
+          "sha256": "2b751866a759216a707e328c149903f1f79754c0b17647b56dbc8542b9f5bf13",
+          "bytes": 49213,
+          "history": [
+            {
+              "sha256": "7abb11fc29654f03f7ffab9fad8ec0c76b917df53f81ce0c16a2d935e1609f09",
+              "version": "原版 1.5.1"
+            },
+            {
+              "sha256": "d8640c087c408dc56b1448e5475b880f2066c5968c5abd67b61117807b83504b",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__sntnl__icon.png",
+          "path": "SCRIPTS/SNTNL/icon.png",
+          "sha256": "01f768a97fd9c4fdcb215c7f6de88eacea762a1921c9e92ffe59573666e8b053",
+          "bytes": 5979,
+          "history": []
+        },
+        {
+          "source": "scripts__sntnl__lang__cn.lua",
+          "path": "SCRIPTS/SNTNL/lang/cn.lua",
+          "sha256": "71c9da3969242b9dc4b93f64571ba274e7f206fec175b12553e35c7e7091800a",
+          "bytes": 2152,
+          "history": []
+        },
+        {
+          "source": "scripts__sntnl__lang__de.lua",
+          "path": "SCRIPTS/SNTNL/lang/de.lua",
+          "sha256": "db0d15c3590b14f9fd280e60ab1748dd6cdab0b5378ece550954788306c05c5b",
+          "bytes": 2387,
+          "history": []
+        },
+        {
+          "source": "scripts__sntnl__lang__en.lua",
+          "path": "SCRIPTS/SNTNL/lang/en.lua",
+          "sha256": "1e6212ee2c991983983b0716960781b13145a1f0e9f9e7ffb849ec76ffae0494",
+          "bytes": 2341,
+          "history": [
+            {
+              "sha256": "663298cf178f32c499a0dd3ca8a12b4faf77b14ebea62b2d79dc9352215634a2",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__sntnl__manifest.lua",
+          "path": "SCRIPTS/SNTNL/manifest.lua",
+          "sha256": "14430cca453d0e9adfc2f4d477f5415864d881add9b1f5c8da0a79579a055a41",
+          "bytes": 3448,
+          "history": []
+        },
+        {
+          "source": "scripts__telemetry__wingmn.lua",
+          "path": "SCRIPTS/TELEMETRY/WingMn.lua",
+          "sha256": "49e7edcb955c919a1b3d60da611dbf75d47993e1e3408e0ac7fe2cf7c744adf2",
+          "bytes": 11226,
+          "history": [
+            {
+              "sha256": "eb3448d5af4428bce4acb3ff5c4bb89c5a7b2f4aca617d3ee85ef8369f064cf1",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__wingman__core.lua",
+          "path": "SCRIPTS/WINGMAN/core.lua",
+          "sha256": "5c8d73bbc54325b722b90d6550e65cd35c5da71c495f438db1889cb1bfa0b7c7",
+          "bytes": 85734,
+          "history": [
+            {
+              "sha256": "2eb947e702479c7d8f2c2fe4509f2268608450f31e519b1e65456b73eec33266",
+              "version": "原版 1.5.1"
+            },
+            {
+              "sha256": "e712748653fecff33932cf222704def1c32929a4438d75cda252f3268e7767c7",
+              "version": "中文测试版 1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__wingman__icon.png",
+          "path": "SCRIPTS/WINGMAN/icon.png",
+          "sha256": "bed43fb3db17ea2013a71b1eb64b00d0d81d8b018c32956d3cfb6024659e770b",
+          "bytes": 6397,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__lang__cn.lua",
+          "path": "SCRIPTS/WINGMAN/lang/cn.lua",
+          "sha256": "1c5effcdeb997a9e830d5a5e5264c38b27bb1e55fd14cd743e858e0c65b93095",
+          "bytes": 2518,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__lang__de.lua",
+          "path": "SCRIPTS/WINGMAN/lang/de.lua",
+          "sha256": "69336dc6c5ec094b9d54f7adc3c6aaa23555604d0dd3734f7a2692d20ca54238",
+          "bytes": 2938,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__lang__en.lua",
+          "path": "SCRIPTS/WINGMAN/lang/en.lua",
+          "sha256": "b5c6a80cfa17c7c705ffc659005e0f872f2245fdfa9a62ca49e632ab6c41eedd",
+          "bytes": 2917,
+          "history": [
+            {
+              "sha256": "cab8efc907287a5e4862c0c391010657056ff48745dc20db94882b97c2ce38ad",
+              "version": "原版 1.5.1"
+            }
+          ]
+        },
+        {
+          "source": "scripts__wingman__manifest.lua",
+          "path": "SCRIPTS/WINGMAN/manifest.lua",
+          "sha256": "a4e5123a9309b5eef76387af2cb4c419965eec7513fa9d6c1029a7e1a79e5071",
+          "bytes": 3128,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__switches.lua",
+          "path": "SCRIPTS/WINGMAN/switches.lua",
+          "sha256": "7d3db2b58187e2dd6cff2ef28437fae8406f13cf5eee58a06c6372c1e95ac2af",
+          "bytes": 17448,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__altitude.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/altitude.wav",
+          "sha256": "aa62dabe395faa5c4399f7d847efb8c4abffab98ab9ec8f360e36763a298a8b8",
+          "bytes": 51984,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cnaltitude.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cnaltitude.wav",
+          "sha256": "fa2dfd3704a7f8afb2d87ac8142c52fce03f4c0757116a7deea14fea165c4391",
+          "bytes": 45512,
+          "history": [
+            {
+              "sha256": "5af620ce6669954ed73ccf77fc0939f01f8f8edb2f9a74bbcf9e30a90110b529",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cndistance.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cndistance.wav",
+          "sha256": "7ecad2159c4ae83f8e21f91e7d8cba330749761e2a720845428e9531e64aba0b",
+          "bytes": 46046,
+          "history": [
+            {
+              "sha256": "0e0bbc67f8e70813ef48571eb44b42914067f9ee76e2023554805124b579de5a",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cngpsfix.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cngpsfix.wav",
+          "sha256": "60775f2ab8496f7a8e2235fb28bbf5ad388d58a154ed99f55e518f88a04612cb",
+          "bytes": 44538,
+          "history": [
+            {
+              "sha256": "5dab0467ed58e9d19146640c5f46b3127effd6264145d8e40347f2c3a3bab79b",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cngpslost.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cngpslost.wav",
+          "sha256": "6c30a5378b6d9573db0ef10c90cbd3c0758ef2cfa9181491d5f50323939e76bb",
+          "bytes": 44064,
+          "history": [
+            {
+              "sha256": "c626dd1334bd0a9b7ab151164d4ef65e37aa4bedf913d999f1acf3be5a678db8",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cngpsready.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cngpsready.wav",
+          "sha256": "7cc64176da0489cba584f76951fd0e5f0a5e33d5fd9702fecbc1cebaf4637a82",
+          "bytes": 43668,
+          "history": [
+            {
+              "sha256": "fa3aaa22e5583cfddb9b962919a775d468c680d54295d1b4bc2c0f687a80c4d5",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__cngpsrec.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/cngpsrec.wav",
+          "sha256": "525ad25990d9369dc345f8a6e8eb204382c51901e0d827dc7406c6d13b789ae2",
+          "bytes": 48594,
+          "history": [
+            {
+              "sha256": "924bf5156e30ba7838e295d33e87b2b8d2e0613d5030775a6a9c3690ac83b042",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__distance.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/distance.wav",
+          "sha256": "ed5a1b5a89bdbd31979d7895d128e735b27813520ad2043431ed760fd94f4b87",
+          "bytes": 50330,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__gpsfix.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/gpsfix.wav",
+          "sha256": "377a0c5327cfee8fcf83ffcf40a45b2eb8c65ff13b06d13b1177811e1a5c85be",
+          "bytes": 30766,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__gpslost.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/gpslost.wav",
+          "sha256": "3ca043a535a5803fc396de007f38c0e06cf512bba3b75e30e477a1310fd35d08",
+          "bytes": 46402,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__gpsready.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/gpsready.wav",
+          "sha256": "fa7af19c0df486fe39af8bb72b10f082e36445850681cdee5a991be6cfd59015",
+          "bytes": 41632,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__gpshomer__gpsrec.wav",
+          "path": "SOUNDS/en/SCRIPTS/GPSHOMER/gpsrec.wav",
+          "sha256": "7a20e21c42ce1e402fb627067d822752c3c7cd94cb79925f91d54684f0d35bdc",
+          "bytes": 49020,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__lipony__charge.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/charge.wav",
+          "sha256": "9f1ef76eab386a6e0c6bc193b0b433e00dbc9526435672bc7e9e4fdbf8105bb8",
+          "bytes": 54608,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__lipony__cncharge.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/cncharge.wav",
+          "sha256": "ba1bc01c2fae899604b1fd8ddd22aceb7c2c0f4a389d59068b528d264b88a599",
+          "bytes": 42352,
+          "history": [
+            {
+              "sha256": "5bbcb4521e01d4a97fe74046a90cb4a9913b35b379e4742c1d22968f56168cfe",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__lipony__cncrit.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/cncrit.wav",
+          "sha256": "408ec99e5ea7ae49d0da041bbfd329b820148a95e9e9a1bb2b5424197acbfc91",
+          "bytes": 45032,
+          "history": [
+            {
+              "sha256": "30a38b39e9aba52fabd43f96fe056483a090882125a520f43b48946e29bcad0d",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__lipony__cnnopack.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/cnnopack.wav",
+          "sha256": "36217a59aabe9ee9144e66a2b00da8cecf78211b21e958abb1fd4f4b59302016",
+          "bytes": 50650,
+          "history": [
+            {
+              "sha256": "547979d27a5a50edcdd26440baf1819eae745829c120b394fefc0064737d11cf",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__lipony__cnwarn.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/cnwarn.wav",
+          "sha256": "dea7415d522a4e3b055d39186c4e8c42410d8673ed82c6e02618178fc29fdc0e",
+          "bytes": 41690,
+          "history": [
+            {
+              "sha256": "466a3b456d20be4240f35010cdc0aced1a531eec05912c86568a5d64c2f02008",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__lipony__crit.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/crit.wav",
+          "sha256": "64db770c40b9d984a22008375f6047b7258830c4ebbbf7333d25f4a8e1b2df66",
+          "bytes": 92140,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__lipony__nopack.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/nopack.wav",
+          "sha256": "ea1151feaf5d16261bcdd5c46136daecbf91297f233a58b10081f06e2b09f6c6",
+          "bytes": 54312,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__lipony__warn.wav",
+          "path": "SOUNDS/en/SCRIPTS/LIPONY/warn.wav",
+          "sha256": "c480ef89b89514a0b3f851b77de912d816aa6672a64e0578693c47cca8174972",
+          "bytes": 85696,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cfgerr.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cfgerr.wav",
+          "sha256": "3303532bf6069d3b0a9353c703d54228a008533ebddbcf44e73988e5593d0821",
+          "bytes": 92694,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cncfgerr.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cncfgerr.wav",
+          "sha256": "f40d588769ef0a4d9f3823698ba162cb33b6bdd05b2f64b66c707d9026bbe539",
+          "bytes": 55248,
+          "history": [
+            {
+              "sha256": "821b766e71db0931dd10583f4ce980108255b71cf7c6ad63b49c82147b4895d2",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cnlinkconn.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cnlinkconn.wav",
+          "sha256": "3e27d2c8e1e5e450a639772e7b695e82d5054962ff75788dd0821133a0f5ae88",
+          "bytes": 53098,
+          "history": [
+            {
+              "sha256": "6fffbc6ca3a48a2318cf2edf14e3f39b948950783a3e09e8e4d38e71caeb5bef",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cnlinklost.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cnlinklost.wav",
+          "sha256": "3d047148f93712fa27ea5a74e2271168962ac57301e36ff10279b0bf8d77a316",
+          "bytes": 47736,
+          "history": [
+            {
+              "sha256": "a58975105ed5e1897a0c1c01b60578a524ce8522a0744c2af96d196d3c40d7ca",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cnlinkrec.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cnlinkrec.wav",
+          "sha256": "cb6a4f12b1318df2c2cb10e398019b992a7e1b60e06a540b3babc01e4edb0d0e",
+          "bytes": 51846,
+          "history": [
+            {
+              "sha256": "ba9ac63bc1c147d195aa3d4b1440643bf2bc73bd7da6631a798e31fedbc9f591",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cnstage1.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cnstage1.wav",
+          "sha256": "08ac8b5f70c3c3397d8325b8eb5a5d1e39fd013e5a73cf8537f832affec7370f",
+          "bytes": 32364,
+          "history": [
+            {
+              "sha256": "28881c160f1c8d066043c7b9acac4e94d7eac57768c353541c864e5bfec52a76",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cnstage2.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cnstage2.wav",
+          "sha256": "12d72ada796435c49c8a852585b4de6711f4bc5ad6c12c76d235824eb621e28c",
+          "bytes": 38010,
+          "history": [
+            {
+              "sha256": "7fada1ae7c8268e5293afe178fc78c536594c6a61228fffaffafe94c4e82c737",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__cntelelost.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/cntelelost.wav",
+          "sha256": "3d047148f93712fa27ea5a74e2271168962ac57301e36ff10279b0bf8d77a316",
+          "bytes": 47736,
+          "history": [
+            {
+              "sha256": "a58975105ed5e1897a0c1c01b60578a524ce8522a0744c2af96d196d3c40d7ca",
+              "version": "中文测试版 2"
+            }
+          ]
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__linkconn.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/linkconn.wav",
+          "sha256": "8d0c77342defc4e8b297b2f82a7c3ac7ac361bff1d819aeaa5d4edf0ac2f33a0",
+          "bytes": 55762,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__linklost.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/linklost.wav",
+          "sha256": "29db2e099612257c7d7e1d17c53fb3114758baa2975e8bc1fe1f8da8df7a921d",
+          "bytes": 53502,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__linkrec.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/linkrec.wav",
+          "sha256": "5cd635aa0b5008c373bf729d744589b437206bed51703fec695acab0b8353397",
+          "bytes": 52308,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__stage1.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/stage1.wav",
+          "sha256": "e5726ee7ee835e1334ac8ad220237a79b3d7a0fedebac8380de602c583f0ec4b",
+          "bytes": 60402,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__stage2.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/stage2.wav",
+          "sha256": "6536b9bb69b433649405dc128872de04803730b76bd0e0e0af067e96adc7df97",
+          "bytes": 104342,
+          "history": []
+        },
+        {
+          "source": "sounds__en__scripts__sntnl__telelost.wav",
+          "path": "SOUNDS/en/SCRIPTS/SNTNL/telelost.wav",
+          "sha256": "c73dd4d72e225a9f06c2ca787ac73b4ce6baacdadd3c09d5bceccea5d445e8e8",
+          "bytes": 70798,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__license.txt",
+          "path": "SCRIPTS/WINGMAN/LICENSE.txt",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+          "bytes": 18092,
+          "history": []
+        },
+        {
+          "source": "scripts__wingman__notice.txt",
+          "path": "SCRIPTS/WINGMAN/NOTICE.txt",
+          "sha256": "72da68e3571425e668fdf8a52a259be93f477f936fdea844e557018a1cf5d79c",
+          "bytes": 327,
+          "history": [
+            {
+              "sha256": "ac24d9785f0cb8a47f430da8317b60ba71c21a90e827263218f1ad4e25984ffc",
+              "version": "中文测试版 1"
+            },
+            {
+              "sha256": "3c1d5a5bd9ff1ba981942f82e3efc98ad00c8514ef558b2ce90309d2a109bb9c",
+              "version": "中文测试版 2"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "guide": [
+    {
+      "title": "作者及修改说明",
+      "text": "原作者 Mariator-pro。基于 github.com/Niu-wei-ba/edgetx-flight-wingman 的 1.5.1 版本，增加中文、黑白屏适配和定位保护。非原作者发布。"
+    },
+    {
+      "title": "设置",
+      "text": "在地面站读取模型配置并选择电池，保存后安全弹出再重启。彩屏也可在 Flight Bag 中设置。每个模型只启用一次，避免重复播报。"
+    },
+    {
+      "title": "飞前检查",
+      "text": "开启 FM、RxBt、Capa、1RSS、RQly、RFMD。定位模块还需 GPS、Sats、GSpd 和 Hdg。没有 GPS 时请关闭该模块。飞行页与已解锁状态分开显示。"
+    },
+    {
+      "title": "找机",
+      "text": "二维码包含位置。彩屏可在 Flight Bag 的最近飞行中查看当前模型缓存。最后位置可能已变化，历史记录仅供参考。信号音只在有遥测时工作，距离和方向以起飞点为准。"
+    },
+    {
+      "title": "兼容升级",
+      "text": "保留用户设置及历史数据。与独立模块共用核心，卸载前先确认没有其他脚本依赖这些文件，并移除模型绑定。"
+    }
+  ],
+  "changelog": [
+    "公开测试版采用新的普通话语音，分黑白屏和彩屏下载，支持从原版和两个本地测试版升级。",
+    "中文测试版 2 修复遥测过期误判、找机退出与换电、定位缓存、二维码刷新、分电池阈值和自选语音保留问题。",
+    "基于原版 1.5.1 的本地测试包，包含中文语音、双屏适配及定位保护。"
+  ]
+}
