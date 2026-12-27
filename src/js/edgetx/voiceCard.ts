@@ -21,6 +21,7 @@
 
 import { key, leaf, checkPath, hash, type Disk, type Edit, type Entry } from "./filesystem";
 import { readVoiceConfig, type VoiceEntry } from "./voiceCodec";
+import { voiceBoard } from "./voiceBoards";
 import { voiceHardware } from "./voiceHardware";
 import { wavInfo } from "./profiles";
 import { voiceLabel } from "./audio";
@@ -114,14 +115,14 @@ export async function readVoiceCard(
         try {
             const { data: modelData, ...model } = await readFile(disk, id, pending, false, restoring);
             const header = modelData.header;
-            const v = modelData.semver;
+            const version = typeof modelData.semver === "string" ? modelData.semver : "";
+            const source = voiceBoard(hardware.board, version);
+            const compatible = source.series === "2.8" && hardware.series === "2.9";
             if (
                 !header ||
                 typeof header !== "object" ||
                 Array.isArray(header) ||
-                typeof v !== "string" ||
-                !/^\d+\.\d+\.\d+/.test(v) ||
-                v.split(".").slice(0, 2).join(".") !== hardware.version.split(".").slice(0, 2).join(".")
+                (source.series !== hardware.series && !compatible)
             ) {
                 throw Error("模型格式与遥控器不匹配，请先在遥控器上加载并保存");
             }

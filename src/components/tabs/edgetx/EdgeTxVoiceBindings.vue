@@ -52,6 +52,10 @@
             <UButton color="neutral" variant="outline" @click="v.load()">重新读取</UButton>
         </div>
         <template v-else-if="v.ready">
+            <div v-if="v.staleLabels.length" role="alert" class="etx-error etx-row">
+                <span>遥控器或模型配置已变化，已暂停 {{ v.staleLabels.join("、") }} 的草稿。</span>
+                <UButton color="neutral" variant="outline" @click="v.discardStale()">清除失效草稿</UButton>
+            </div>
             <div v-if="quick" class="etx-row">
                 <div class="min-w-0 flex-1">
                     <strong>{{ quick.title }}</strong>
@@ -109,6 +113,7 @@
                 </div>
             </div>
             <p v-if="!v.scope" class="etx-note">未识别到当前模型，请手动选择生效范围。</p>
+            <p v-else-if="v.paused" class="etx-note">请先清除失效草稿，再按当前配置重新绑定。</p>
             <p v-else-if="!v.control" class="etx-note">当前范围没有可用的开关或按键，请检查模型设置。</p>
             <template v-else>
                 <p v-if="v.scope === 'global'" class="etx-note">
@@ -135,6 +140,10 @@
                     </p>
                 </template>
                 <template v-else>
+                    <p v-if="v.maxName === 6" class="etx-note">
+                        音轨名最多 6 个字符（不含
+                        .wav）。文件名过长时，可在「语音管理」中点击「绑定到开关」自动另存短文件名。
+                    </p>
                     <p v-if="!v.options.length" class="etx-note">
                         当前语言没有可用音轨。请在语音管理中选择音频或录音，再点击「绑定到开关」。
                     </p>
@@ -234,7 +243,7 @@
             <div v-if="problems.length" class="etx-error" role="alert">
                 <p v-for="problem in problems" :key="problem">{{ problem }}</p>
             </div>
-            <p v-if="!quick && v.hasDrafts" class="etx-note" role="status">
+            <p v-if="!quick && v.hasDrafts && !v.staleLabels.length" class="etx-note" role="status">
                 {{ v.draftLabels.join("、") }} 尚未加入清单。请按开关分别加入。
             </p>
             <EdgeTxProgress v-if="quick && r.busy" />
@@ -319,6 +328,7 @@ const problems = computed(() =>
 );
 const canSave = computed(
     () =>
+        !v.paused &&
         !!v.control &&
         (props.quick
             ? !!current.value && !quickIssue.value && !sameBinding.value

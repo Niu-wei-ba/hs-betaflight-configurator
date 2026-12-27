@@ -20,6 +20,7 @@
  */
 
 import { isMap, isScalar, parseDocument, type YAMLMap } from "yaml";
+import { usesTwoFieldTracks, voiceSeries } from "./voiceBoards";
 
 export interface VoiceEdit {
     slot: number;
@@ -55,12 +56,13 @@ function checksum(body: string) {
     return crc;
 }
 
-function parseEntry(slot: number, row: YAMLMap): VoiceEntry {
+function parseEntry(slot: number, row: YAMLMap, twoFields: boolean): VoiceEntry {
     const trigger = row.get("swtch");
     const definition = row.get("def");
     // Older configurations have no enabled flag. Companion may pad the name with NULs.
     const parts = typeof definition === "string" && /^([^,\0]*)\0*,(?:([01]),)?(!?1x|\d{1,3})$/.exec(definition);
-    if (!parts || typeof trigger !== "string" || !trigger) throw Error(`无法识别第 ${slot + 1} 项播放音轨设置`);
+    if (!parts || (twoFields && parts[2] !== undefined) || typeof trigger !== "string" || !trigger)
+        throw Error(`无法识别第 ${slot + 1} 项播放音轨设置`);
     const [, track, flag, mode] = parts;
     return {
         slot,
@@ -96,6 +98,7 @@ function parseConfig(text: string, global: boolean, maxSlots: number) {
             throw Error("配置校验码错误，请重新读取原始文件");
         }
     }
+    const twoFields = usesTwoFieldTracks(voiceSeries(data.semver));
     const custom = root.items.find(({ key }) => isScalar(key) && key.value === "customFn");
     const section = custom?.value;
     if (section && !isMap(section) && !(isScalar(section) && section.value === null && !section.source)) {
@@ -120,11 +123,11 @@ function parseConfig(text: string, global: boolean, maxSlots: number) {
             }
             rows.set(slot, { start: key.range[0], map: value });
             const func: unknown = value.get("func");
-            if (func === "PLAY_TRACK") entries.push(parseEntry(slot, value));
+            if (func === "PLAY_TRACK") entries.push(parseEntry(slot, value, twoFields));
         }
     }
     const free = Array.from({ length: maxSlots }, (_, i) => i).filter((i) => !rows.has(i));
-    return { config: { data, entries, free }, root, custom, rows };
+    return { config: { data, entries, free }, root, custom, rows, twoFields };
 }
 
 export function readVoiceConfig(text: string, global: boolean, maxSlots = maxFunctions): VoiceConfig {
@@ -146,15 +149,22 @@ function lineEnd(text: string, pos: number) {
     return next === -1 ? text.length : next + 1;
 }
 
-function formatNewRows(edits: VoiceEdit[], indent: string, eol: string) {
+// EdgeTX 2.8/2.9 read everything after the first comma as the repeat mode.
+// An extra enable flag would turn a one-shot announcement into a one-second loop.
+function trackDefinition(twoFields: boolean, edit: VoiceEdit, original?: VoiceEntry) {
+    const mode = original?.repeat && edit.startup === original.startup ? original.repeat : edit.startup ? "1x" : "!1x";
+    return twoFields ? `${edit.track},${mode}` : `${edit.track},1,${mode}`;
+}
+
+function formatNewRows(edits: VoiceEdit[], indent: string, eol: string, twoFields: boolean) {
     const sub = indent + indent;
     return edits
-        .map(({ slot, trigger, track, startup }) =>
+        .map((edit) =>
             [
-                `${indent}${slot}:`,
-                `${sub}swtch: "${trigger}"`,
+                `${indent}${edit.slot}:`,
+                `${sub}swtch: "${edit.trigger}"`,
                 `${sub}func: PLAY_TRACK`,
-                `${sub}def: "${track},1,${startup ? "1x" : "!1x"}"`,
+                `${sub}def: "${trackDefinition(twoFields, edit)}"`,
             ].join(eol),
         )
         .join(eol);
@@ -168,7 +178,7 @@ export function editVoiceConfig(
     edits: readonly VoiceEdit[],
     maxSlots = maxFunctions,
 ): string {
-    const { config, root, custom, rows } = parseConfig(text, global, maxSlots);
+    const { config, root, custom, rows, twoFields } = parseConfig(text, global, maxSlots);
     const patches: Patch[] = [];
     const additions: VoiceEdit[] = [];
     const seen = new Set<number>();
@@ -198,8 +208,7 @@ export function editVoiceConfig(
         }
         if (trigger !== original?.trigger) patches.push(replaceField(row.map, "swtch", trigger));
         if (track !== original?.track || startup !== original.startup) {
-            const mode = original?.repeat && startup === original.startup ? original.repeat : startup ? "1x" : "!1x";
-            patches.push(replaceField(row.map, "def", `${track},1,${mode}`));
+            patches.push(replaceField(row.map, "def", trackDefinition(twoFields, edit, original)));
         }
     }
     const eol = text.includes("\r\n") ? "\r\n" : "\n";
@@ -219,7 +228,11 @@ export function editVoiceConfig(
         }
         const separator = text[from - 1] === "\n" ? "" : eol;
         const header = custom ? "" : `customFn: ${eol}`;
-        patches.push({ from, to: from, value: separator + header + formatNewRows(additions, indent, eol) + eol });
+        patches.push({
+            from,
+            to: from,
+            value: separator + header + formatNewRows(additions, indent, eol, twoFields) + eol,
+        });
     }
     if (!patches.length) return text;
     let result = text;
