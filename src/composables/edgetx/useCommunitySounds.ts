@@ -21,12 +21,16 @@
 
 import { onUnmounted, ref } from "vue";
 import { hash, download } from "@/js/edgetx/filesystem";
+import { remote } from "./useCatalog";
 import packs from "@/js/edgetx/communityPacks.json";
 import type { useRadio } from "@/stores/edgetx/device";
 
 type Pack = (typeof packs)[number];
 const endpoint = "https://bf.hs-fpv.com/edgetx-voices/v1/";
-export async function fetchSoundAsset(asset: Pack["archive"], ext: "wav" | "zip", signal: AbortSignal) {
+export function packTitle(pack: Pack) {
+    return pack.name.endsWith("语音包") ? pack.name : `${pack.name}语音包`;
+}
+export async function fetchSoundAsset(asset: Pack["archive"], ext: "wav" | "zip", signal: AbortSignal, viaCos = false) {
     const { sha256, bytes } = asset;
     if (
         !/^[a-f0-9]{64}$/.test(sha256) ||
@@ -35,12 +39,13 @@ export async function fetchSoundAsset(asset: Pack["archive"], ext: "wav" | "zip"
         bytes > (ext === "wav" ? 512 * 1024 : 16 * 1024 * 1024)
     )
         throw Error("语音包清单异常");
-    const res = await fetch(`${endpoint}${sha256}.${ext}`, {
+    const filename = `${sha256}.${ext}`;
+    const res = await fetch(viaCos ? remote(`voices/v1/${filename}`) : endpoint + filename, {
         credentials: "omit",
         redirect: "error",
         cache: "no-store",
         referrerPolicy: "no-referrer",
-        headers: { "X-EdgeTX-Voice": "1" },
+        headers: viaCos ? undefined : { "X-EdgeTX-Voice": "1" },
         signal,
     });
     if (res.status === 429) throw Error("语音请求过于频繁，请稍后重试");
@@ -91,6 +96,7 @@ export function useCommunitySounds(r: ReturnType<typeof useRadio>) {
                 asset,
                 preview ? "wav" : "zip",
                 AbortSignal.any([controller.signal, AbortSignal.timeout(90000)]),
+                pack.cos,
             ));
         controller.signal.throwIfAborted();
         cache.set(asset.sha256, blob);
@@ -123,7 +129,7 @@ export function useCommunitySounds(r: ReturnType<typeof useRadio>) {
         void r.run(`下载并校验 ${pack.name}…`, async () => {
             const blob = await load(pack, false);
             if (install) await r.ingest(blob);
-            else download(blob, `${pack.name}语音包.zip`);
+            else download(blob, `${packTitle(pack)}.zip`);
         });
     }
     return { packs, playing, preview, archive };
