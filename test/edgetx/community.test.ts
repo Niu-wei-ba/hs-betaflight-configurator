@@ -21,7 +21,7 @@
 
 // @vitest-environment node
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { fetchSoundAsset } from "@/composables/edgetx/useCommunitySounds";
+import { fetchSoundAsset, packTitle } from "@/composables/edgetx/useCommunitySounds";
 import { voiceLabel } from "@/js/edgetx/audio";
 import { hash } from "@/js/edgetx/filesystem";
 import { packageGroups, unpack } from "@/js/edgetx/archive";
@@ -41,9 +41,27 @@ describe("Chinese voice packs", () => {
             expect.objectContaining({ credentials: "omit", redirect: "error", headers: { "X-EdgeTX-Voice": "1" } }),
         );
     });
+    it("keeps the Yinjiang title intact and adds the suffix to older names", () => {
+        const pack = packs.find((p) => p.id === "yinjiang")!;
+        expect(pack).toMatchObject({ cos: true, tracks: 299, system: 208 });
+        expect(packTitle(pack)).toBe("银酱的飞控语音包");
+        expect(packTitle(packs.find((p) => p.id === "full")!)).toBe("EdgeTX 最全中文语音包");
+    });
+    it.each(["wav", "zip"] as const)("requests Yinjiang %s from COS without custom headers", async (ext) => {
+        const pack = packs.find((p) => p.id === "yinjiang")!;
+        const request = vi.fn<typeof fetch>().mockResolvedValue(new Response("abc"));
+        vi.stubGlobal("fetch", request);
+        expect(await (await fetchSoundAsset(asset, ext, signal, pack.cos)).text()).toBe("abc");
+        expect(request).toHaveBeenCalledWith(
+            `https://download.hs-fpv.com/edgetx/voices/v1/${asset.sha256}.${ext}`,
+            expect.objectContaining({ credentials: "omit", redirect: "error", signal }),
+        );
+        expect([...new Headers(request.mock.calls[0][1]?.headers)]).toEqual([]);
+    });
     it.each(["abcx", "ab", "abd"])("rejects oversize, truncated and tampered content %s", async (body) => {
         vi.stubGlobal("fetch", async () => new Response(body, { headers: { "Content-Length": "3" } }));
         await expect(fetchSoundAsset(asset, "zip", signal)).rejects.toThrow(/大小|完整性/);
+        await expect(fetchSoundAsset(asset, "zip", signal, true)).rejects.toThrow(/大小|完整性/);
     });
     it("does not request paths or invalid sizes from a broken manifest", async () => {
         const request = vi.fn();
@@ -66,6 +84,9 @@ describe("Chinese voice packs", () => {
         expect(voiceLabel("SOUNDS/CN/LY0019.WAV")).toContain("这就对了");
         expect(voiceLabel("SOUNDS/en/ly0019.wav")).toBe("自定义音轨");
         expect(voiceLabel("SOUNDS/cn/model/ly0019.wav")).toBe("模型专属语音");
+        expect(voiceLabel("SOUNDS/CN/YJ0083.WAV")).toContain("油门解锁");
+        expect(voiceLabel("SOUNDS/en/yj0083.wav")).toBe("自定义音轨");
+        expect(voiceLabel("SOUNDS/cn/model/yj0083.wav")).toBe("模型专属语音");
     });
     const fixtures = process.env.EDGETX_COMMUNITY_FIXTURES;
     it.skipIf(!fixtures).each(packs)("validates every WAV and the preview of $name", async (pack) => {
@@ -79,5 +100,27 @@ describe("Chinese voice packs", () => {
         expect(files.filter((f) => f.path.includes("/SYSTEM/"))).toHaveLength(pack.system);
         const preview = files.find((f) => f.path === `SOUNDS/cn/${pack.preview.file}`)!;
         expect(await hash(preview.data)).toBe(pack.preview.sha256);
+        if (pack.id === "yinjiang") {
+            const audio = new Map(files.map((f) => [f.path, f.data]));
+            expect(audio.has("SOUNDS/cn/SYSTEM/0000.wav")).toBe(true);
+            // Both variants must match the reviewed recording, even if a repack updates the archive hash.
+            const units = {
+                amp: "f506162211cfbad92bfcbb4f070dadfa19f3fa676371fb97b85a8f42a2dcbc43",
+                celsius: "c94e666789ab55d9ec867c8bd47709fc3623461a23bbade7aa59dececb4019ef",
+                second: "5c4fa44668e8072874a1f87f36b452e5c4613e2ea7de4a466fd78cb4fc1b947f",
+                mwatt: "a34ed404f9787148fc0c699188e957e3e34889f24b8bffdca6f0f10afd964763",
+            };
+            for (const [unit, digest] of Object.entries(units)) {
+                for (const i of [0, 1]) {
+                    const path = `SOUNDS/cn/SYSTEM/${unit}${i}.wav`;
+                    expect(await hash(audio.get(path)!), path).toBe(digest);
+                }
+            }
+            for (let i = 1; i <= 91; i++) {
+                const path = `SOUNDS/cn/yj${String(i).padStart(4, "0")}.wav`;
+                expect(audio.has(path)).toBe(true);
+                expect(voiceLabel(path)).toContain("银酱");
+            }
+        }
     });
 });
