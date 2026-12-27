@@ -99,7 +99,8 @@ export function conflicts(
     }
     for (const model of global ? card.models : [scope]) {
         if (global && !model.hardware.globalsEnabled) continue;
-        if (global && model.hardware.modelEnabled) {
+        // EdgeTX 2.9 still evaluates stored model functions when the menu is hidden.
+        if (global && (model.hardware.modelEnabled || model.hardware.series === "2.9")) {
             const list = matching(model, state);
             if (list.length) return describe(model, list);
         }

@@ -119,6 +119,48 @@ afterEach(() => {
 });
 
 describe("voice binding transactions", () => {
+    it("does not carry a pending unbind across a firmware change at the same model path", async () => {
+        const oldRadio = config.replace("gx12", "boxer").replace("2.12.6", "2.8.5");
+        const oldModel = `semver: 2.8.5\nheader:\n   name: "Old"\n${original.replace("armed,1,", "armed,")}`;
+        const { v, r, put } = await open([
+            { path: settings, data: bytes(oldRadio) },
+            { path: first, data: bytes(oldModel) },
+            { path: second, data: bytes(oldModel) },
+        ]);
+        v.set("SB2", { path: "" });
+        await v.load();
+        expect(v.dirty).toBe(true);
+        await put(settings, bytes(oldRadio.replace("2.8.5", "2.9.4")));
+        await v.load();
+        expect(v.rows.find((row) => row.trigger === "SB2")?.path).toBe(yes);
+        expect(await v.save()).toBe(false);
+        expect(await v.quick("SB2", true, no)).toBe(false);
+        expect(r.changes).toEqual([]);
+        expect(v.staleLabels).toHaveLength(1);
+        v.discardStale();
+        expect(v.hasDrafts).toBe(false);
+        expect(await v.quick("SB2", true, no)).toBe(true);
+        const text = await (r.changes[0].data as Blob).text();
+        expect(text).toContain("semver: 2.8.5");
+        expect(text).toContain('"disarm,1x"');
+    });
+
+    it("resets replaced copy targets and pauses only drafts whose source changed", async () => {
+        const { v, put } = await open([{ path: first, data: bytes(model + original) }]);
+        v.set("SB2", { path: "" });
+        v.copies = [second];
+        await put(second, bytes(other.replace("Two", "Replacement")));
+        await v.load();
+        expect(v.copies).toEqual([]);
+        expect(v.dirty).toBe(true);
+        await put(first, bytes(other + original));
+        await v.load();
+        expect(v.staleLabels).toHaveLength(1);
+        expect(await v.save()).toBe(false);
+        v.discardStale();
+        expect(v.rows.find((row) => row.trigger === "SB2")?.path).toBe(yes);
+    });
+
     it("merges successive state edits and keeps drafts on other controls until disconnection", async () => {
         const { r, v, disk, put, pending, settle } = await open();
         v.controlId = "SG";
