@@ -42,6 +42,8 @@ interface Draft extends Binding {
     title: string;
     scope: string;
     control: string;
+    before: string;
+    radioBefore: string;
 }
 
 export const useVoiceBindings = defineStore("edgetx-voice", () => {
@@ -58,6 +60,19 @@ export const useVoiceBindings = defineStore("edgetx-voice", () => {
     const board = computed(() => card.value?.global.hardware.board ?? "");
     const version = computed(() => card.value?.global.hardware.version ?? "");
     const language = computed(() => card.value?.language ?? "");
+    const maxName = computed(() => card.value?.global.hardware.maxName);
+    // A numbered file can point at a different model after a firmware upgrade or a rescan.
+    const stale = computed(() => {
+        const snapshot = card.value;
+        if (!snapshot || !drafts.value.size) return [];
+        const files = new Map(voiceScopes(snapshot).map((s) => [s.id, s.before]));
+        return [...drafts.value].filter(
+            ([, d]) => d.radioBefore !== snapshot.global.before || d.before !== files.get(d.scope),
+        );
+    });
+    const staleLabels = computed(() => [...new Set(stale.value.map(([, d]) => d.title))]);
+    const staleScopes = computed(() => new Set(stale.value.map(([, d]) => d.scope)));
+    const paused = computed(() => staleScopes.value.has(scope.value));
     const scopes = computed(() =>
         card.value
             ? voiceScopes(card.value).map((s) => ({
@@ -82,7 +97,7 @@ export const useVoiceBindings = defineStore("edgetx-voice", () => {
             snapshot = card.value;
         if (!sw || !source || !snapshot) return [];
         return sw.states.map((state) => {
-            const draft = drafts.value.get(draftId(state.trigger));
+            const draft = paused.value ? undefined : drafts.value.get(draftId(state.trigger));
             const val = draft ?? currentBinding(snapshot, source, state.trigger, index.value);
             const issue = val.path ? conflicts(snapshot, source, sw, state.trigger, index.value) : "";
             return { ...val, label: state.label, issue, changed: !!draft };
@@ -101,8 +116,10 @@ export const useVoiceBindings = defineStore("edgetx-voice", () => {
         const reasons = bindingEdits(source, request, index.value).issues;
         if (copies.value.length && !rows.value.some((r) => r.path)) reasons.push("请先选择要复制的语音");
         if (
-            copies.value.some((id) =>
-                [...drafts.value.values()].some((d) => d.scope === id && d.control === controlId.value),
+            copies.value.some(
+                (id) =>
+                    staleScopes.value.has(id) ||
+                    [...drafts.value.values()].some((d) => d.scope === id && d.control === controlId.value),
             )
         )
             reasons.push("目标模型的此开关仍有草稿，请先处理草稿");
@@ -142,6 +159,9 @@ export const useVoiceBindings = defineStore("edgetx-voice", () => {
         drafts.value.clear();
         copies.value = [];
     }
+    function discardStale() {
+        for (const [id] of stale.value) drafts.value.delete(id);
+    }
     function reset() {
         for (const row of rows.value) drafts.value.delete(draftId(row.trigger));
         copies.value = [];
@@ -150,7 +170,7 @@ export const useVoiceBindings = defineStore("edgetx-voice", () => {
         const source = file.value,
             snapshot = card.value,
             row = rows.value.find((r) => r.trigger === state);
-        if (!source || !snapshot || !row) return;
+        if (!ready.value || paused.value || !source || !snapshot || !row) return;
         trigger.value = state;
         const path = patch.path ?? row.path;
         const startup = !!path && (patch.startup ?? row.startup);
@@ -163,6 +183,8 @@ export const useVoiceBindings = defineStore("edgetx-voice", () => {
                 trigger: state,
                 scope: scope.value,
                 control: controlId.value,
+                before: source.before,
+                radioBefore: snapshot.global.before,
                 title: `${source.name} · ${controlId.value}`,
             });
     }
@@ -184,6 +206,14 @@ export const useVoiceBindings = defineStore("edgetx-voice", () => {
                 if (id === epoch) progress.value = `${title} ${i} / ${total}`;
             });
             if (id !== epoch || radio.disk !== disk) return;
+            if (copies.value.length) {
+                const previous = card.value;
+                const before = new Map(previous?.models.map((m) => [m.id, m.before]));
+                const changed = [scope.value, ...copies.value].some(
+                    (id) => !snapshot.models.some((m) => m.id === id && m.before === before.get(id)),
+                );
+                if (changed || previous?.global.before !== snapshot.global.before) copies.value = [];
+            }
             card.value = snapshot;
             if (!voiceScopes(snapshot).some((s) => s.id === scope.value)) scope.value = snapshot.active;
         } catch (e) {
@@ -231,7 +261,7 @@ export const useVoiceBindings = defineStore("edgetx-voice", () => {
     async function submit(quick?: { state: string; startup: boolean; source: string | Blob; name?: string }) {
         const original = selection.value,
             snapshot = card.value;
-        if (!original || !snapshot || !ready.value) return false;
+        if (!original || !snapshot || !ready.value || paused.value) return false;
         const disk = radio.disk;
         const pending = radio.changes;
         let done = false;
@@ -300,6 +330,10 @@ export const useVoiceBindings = defineStore("edgetx-voice", () => {
         board,
         version,
         language,
+        maxName,
+        staleLabels,
+        paused,
+        discardStale,
         scopes,
         controls,
         control,
