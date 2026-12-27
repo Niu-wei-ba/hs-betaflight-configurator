@@ -13,6 +13,36 @@
             "sha256": "b37f1a658f7c3c91746436a7d6a98f9321f85138ca513fa2586cab1ba03e5727",
             "bytes": 58386,
             "file": "SYSTEM/hello.wav"
+        },
+        "base": true
+    },
+    {
+        "id": "yinjiang",
+        "name": "银酱的飞控语音包",
+        "kind": "系统与开关",
+        "authors": [
+            {
+                "name": "银酱zzZ熬夜脑内过热",
+                "bilibili": "7789351"
+            },
+            {
+                "name": "驾驶员22的航模研究",
+                "bilibili": "14128055"
+            }
+        ],
+        "cos": true,
+        "base": true,
+        "note": "含 10 条官方中文语音 · 仅限非商用",
+        "tracks": 299,
+        "system": 208,
+        "archive": {
+            "sha256": "a96adb9c8fab5d52796caa4acbf12138c46613022e60bb2645bb46b5c1be9f0b",
+            "bytes": 15818429
+        },
+        "preview": {
+            "sha256": "a3941712ac50d47d267a7937bcfbce76d4b34b004ba258699af3a186867ad771",
+            "bytes": 128348,
+            "file": "SYSTEM/hello.wav"
         }
     },
     {
