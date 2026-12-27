@@ -20,6 +20,7 @@
  */
 
 // Hardware facts from EdgeTX (GPL-2.0, https://github.com/EdgeTX/edgetx).
+// v2.8.5 and v2.9.4: radio/src/targets/*/board.h, storage/yaml/yaml_datastructs_*.cpp.
 // v2.10.5, v2.11.5, v2.12.6: tools/generate-hw-defs.sh, radio/src/targets/*/hal.h.
 // v3.0.0-rc1 and 3.1.0 (68d4858c32): radio/src/boards/hw_defs/*.json.
 // FLEX input order includes sliders and external inputs.
@@ -90,14 +91,45 @@ define("zorro", "ABCDEFGH", "BC");
 const since211 = "el18 f16 gx12 nb4p pl18 pl18ev st16 v12 v14".split(" ");
 const since212 = "c14 gx10 gx15 h17 pa01 pl18u t15h7 t15pro t18h7 t22 tx15 tx16smk3 v14lcd v15 v16".split(" ");
 
+// Before 2.10 the 6P source index counts only pots, in each board's MixSources order.
+// Keep this list explicit so adding a modern board cannot enable it on old firmware.
+const earlyPots = new Map<string, string[]>();
+function definePots(boards: string, names: string) {
+    const pots = names ? names.split(" ") : [];
+    for (const board of boards.split(" ")) earlyPots.set(board, pots);
+}
+definePots("commando8 el18 lr3pro nv14 t8 tlite", "");
+definePots("x9lite x9lites", "POT1");
+definePots("t12 tpro tx12 tx12mk2 x7 x7access xlite xlites zorro", "POT1 POT2");
+definePots("boxer x9d x9d+ x9d+2019", "POT1 POT2 POT3");
+definePots("x9e", "POT1 POT2 POT3 POT4");
+definePots("x12s", "S1 6POS S2");
+definePots("t16 t18 tx16s x10 x10express", "S1 6POS S2 EXT1 EXT2 EXT3 EXT4");
+
+export function voiceSeries(version: unknown): string {
+    const value = typeof version === "string" ? version.trim() : "";
+    const match = /^(2\.(?:8|9|10|11|12)|3\.[01])\.\d+(?:[-+][\w.+-]+)?$/.exec(value);
+    if (!match) {
+        if (!value) throw Error("缺少有效的 EdgeTX 配置版本，请检查配置文件中的 semver 字段");
+        throw Error(`无法识别或暂不支持此 EdgeTX 配置版本（${value.slice(0, 48)}），请核对 semver 字段`);
+    }
+    return match[1];
+}
+
+export function usesTwoFieldTracks(series: string) {
+    return series === "2.8" || series === "2.9";
+}
+
 export function voiceBoard(board: string, version: string) {
-    const match = /^(2\.10|2\.11|2\.12|3\.0|3\.1)\.\d+(?:[-+][\w.+-]+)?$/.exec(version);
-    if (!match) throw Error("无法识别或暂不支持此 EdgeTX 配置版本");
-    const series = match[1];
-    const legacy = series === "2.10" || series === "2.11";
+    const series = voiceSeries(version);
+    const early = usesTwoFieldTracks(series);
+    const legacy = early || series === "2.10" || series === "2.11";
+    if (series === "2.9" && board === "tlitef4") board = "tlite";
     const profile = layouts.get(board === "v12" && legacy ? "v14" : board);
+    const analogs = early ? earlyPots.get(board) : profile?.analogs;
     if (
         !profile ||
+        !analogs ||
         (series === "2.10" && since211.includes(board)) ||
         (legacy && since212.includes(board)) ||
         (series.startsWith("2.") && board === "n14")
@@ -105,12 +137,19 @@ export function voiceBoard(board: string, version: string) {
         throw Error("当前 EdgeTX 版本无法识别此遥控器机型");
     }
 
+    // The original T-Pro stores its six model keys as SE–SJ, immediately after SA–SD.
+    const earlyTPro = early && board === "tpro";
     return {
         ...profile,
-        analogs: board === "h17" && series === "2.12" ? "P1 P2 P3 SL1 SL2 EXT1 EXT2".split(" ") : profile.analogs,
+        series,
+        switches: earlyTPro ? "ABCD" : profile.switches,
+        buttonIds: earlyTPro
+            ? "SE SF SG SH SI SJ".split(" ")
+            : Array.from({ length: profile.buttons }, (_, i) => `SW${i + 1}`),
+        analogs: board === "h17" && series === "2.12" ? "P1 P2 P3 SL1 SL2 EXT1 EXT2".split(" ") : analogs,
         custom: board === "gx12" && !legacy ? "AD" : "",
-        flex: ["tx16s", "tx16smk3", "f16", "v16", "mt12"].includes(board) ? 2 : 0,
+        flex: !early && ["tx16s", "tx16smk3", "f16", "v16", "mt12"].includes(board) ? 2 : 0,
         legacy,
-        maxName: series === "2.10" && !["x9d", "x9d+", "x9d+2019", "x9e"].includes(board) ? 6 : 8,
+        maxName: (early || series === "2.10") && !["x9d", "x9d+", "x9d+2019", "x9e"].includes(board) ? 6 : 8,
     };
 }

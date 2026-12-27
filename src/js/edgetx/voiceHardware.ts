@@ -103,10 +103,10 @@ function programmable(profile: Board, switches: Config, model: Config): VoiceCon
     const result: VoiceControl[] = [];
     if (!profile.buttons) return result;
 
-    const ids = Array.from({ length: profile.buttons }, (_, i) => `SW${i + 1}`);
+    const ids = [...profile.buttonIds];
     for (const letter of profile.custom) ids.push(`S${letter}`);
 
-    // EdgeTX 2.10/2.11 packs one two-bit field per key, with group flags in the upper bits.
+    // EdgeTX 2.8–2.11 packs one two-bit field per key, with group flags in the upper bits.
     const legacy = profile.legacy;
     if (legacy && model.functionSwitchConfig === undefined) return result;
     const custom = record(model.customSwitches);
@@ -214,6 +214,7 @@ export function voiceHardware(radio: Config, model?: Config) {
     return {
         board,
         version,
+        series: profile.series,
         controls,
         globalsEnabled: globals && (noGlobals === undefined || integer(noGlobals, 1) === 0),
         modelEnabled: enabled(radio.modelSFDisabled, model?.modelSFDisabled),
