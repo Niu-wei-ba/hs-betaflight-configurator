@@ -88,8 +88,8 @@ define("xlite", "ABCD", "ABCD");
 define("xlites", "ABCDEF", "ABCD");
 define("zorro", "ABCDEFGH", "BC");
 
-const since211 = "el18 f16 gx12 nb4p pl18 pl18ev st16 v12 v14".split(" ");
-const since212 = "c14 gx10 gx15 h17 pa01 pl18u t15h7 t15pro t18h7 t22 tx15 tx16smk3 v14lcd v15 v16".split(" ");
+const since211 = "el18 f16 gx12 nb4p pl18 pl18ev st16 v12 v14 v16".split(" ");
+const since212 = "c14 gx10 gx15 h17 pa01 pl18u t15h7 t15pro t18h7 t22 tx15 tx16smk3 v14lcd v15".split(" ");
 
 // Before 2.10 the 6P source index counts only pots, in each board's MixSources order.
 // Keep this list explicit so adding a modern board cannot enable it on old firmware.
