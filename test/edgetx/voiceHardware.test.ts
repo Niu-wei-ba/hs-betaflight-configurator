@@ -115,6 +115,34 @@ describe("EdgeTX configuration and switch sources", () => {
         ).toContain("SA1");
     });
 
+    it.each(["2.11.0", "2.11.5", "2.12.6"])(
+        "recognizes V16 switches and the P2 six-position control on %s",
+        (semver) => {
+            const { controls } = voiceHardware({
+                board: "v16",
+                semver,
+                switchConfig: { SA: { type: "3pos" }, SF: { type: "2pos" }, SH: { type: "toggle" } },
+                potsConfig: { P2: pot },
+                calib: { P2: six },
+            });
+            expect(triggers(controls)).toEqual([
+                "SA0",
+                "SA1",
+                "SA2",
+                "SF0",
+                "SF2",
+                "SH2",
+                "SH0",
+                "6P10",
+                "6P11",
+                "6P12",
+                "6P13",
+                "6P14",
+                "6P15",
+            ]);
+        },
+    );
+
     it("uses the actual FLEX input order, including H17's changed ADC order in 3.x", () => {
         const base = { ...radio, board: "h17", potsConfig: { P2: pot }, calib: { P2: six } };
         const positions = (semver: string) =>
@@ -172,6 +200,7 @@ describe("EdgeTX configuration and switch sources", () => {
 
     it.each([
         { board: "prototype" },
+        { board: "v16", semver: "2.10.5" },
         { semver: "2.10.5" },
         { semver: "3.8.0" },
         { semver: "2.12.bad" },
